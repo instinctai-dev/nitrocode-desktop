@@ -1,5 +1,4 @@
-import { Splash } from "@opencode/ui/logo"
-import { Wordmark } from "@opencode/ui/wordmark"
+import { Splash, Logo } from "@opencode/ui/logo"
 import type { Platform } from "@opencode/app/desktop"
 import { onCleanup, onMount, Show } from "solid-js"
 import "./splash.css"
@@ -14,6 +13,12 @@ export function LoadingSplash(props: {
 }) {
   onMount(() => {
     if (!props.drawingPaused) return
+    // Nitro: never wait for window focus. Without this the first-launch splash can stay forever when the window is not focused.
+    const nitroTimer = setTimeout(() => {
+      props.onDrawStart()
+      props.onDrawEnd()
+    }, 1500)
+    onCleanup(() => clearTimeout(nitroTimer))
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
 
     const start = () => {
@@ -79,12 +84,7 @@ export function LoadingSplash(props: {
         <div class="relative size-full">
           <div class="absolute inset-x-0 top-[25.375%]">
             <div class="mx-auto w-full max-w-[720px]">
-              <Wordmark
-                outline
-                fade={false}
-                muted={false}
-                class="mx-auto block h-auto w-4/5 text-v2-icon-icon-faint opacity-50"
-              />
+              <Logo class="mx-auto block h-auto w-4/5" />
             </div>
           </div>
         </div>
