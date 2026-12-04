@@ -4,11 +4,9 @@
   "version": "2.4.4",
   "type": "module",
   "license": "MIT",
-  "homepage": "https://opencode.ai",
-  "author": {
-    "name": "OpenCode",
-    "email": "hello@opencode.ai"
-  },
+  "homepage": "https://nitro-code.web.app",
+  "description": "Nitro Code, an AI coding agent for your desktop",
+  "author": "Nitro Code",
   "scripts": {
     "typecheck": "bun check --no-script -b",
     "typecheck:tsc": "tsc -b",
