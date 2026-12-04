@@ -26,7 +26,17 @@ jobs:
           cache: npm
           cache-dependency-path: website/package-lock.json
       - run: npm install --no-audit --no-fund
-      - run: npm run build
+      # next/font downloads the Google Fonts CSS at build time and that fetch fails now and then ("Cannot read
+      # properties of null" in the loader). Three attempts, cleaning between them, instead of a red deploy.
+      - name: Build
+        run: |
+          for attempt in 1 2 3; do
+            if npm run build; then exit 0; fi
+            echo "build attempt $attempt failed"
+            rm -rf .next out
+            sleep 15
+          done
+          exit 1
       - name: Check build output
         run: test -f out/index.html && ls out | head -30
       - uses: FirebaseExtended/action-hosting-deploy@v0
