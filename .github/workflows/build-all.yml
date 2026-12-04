@@ -118,6 +118,17 @@ jobs:
         run: bun run pack
         env:
           OPENCODE_TARGET: linux-x64
+      - name: Verify the nitro command ships in the Linux packages
+        working-directory: packages/desktop
+        run: |
+          set -euo pipefail
+          deb=$(ls dist/desktop/*.deb | head -1)
+          echo "== $deb"
+          dpkg -c "$deb" | grep -E ' \./usr/bin/nitro$' || { echo "::error::/usr/bin/nitro missing from the deb"; exit 1; }
+          sudo apt-get update -qq && sudo apt-get install -y rpm >/dev/null
+          rpm=$(ls dist/desktop/*.rpm | head -1)
+          echo "== $rpm"
+          rpm -qlp "$rpm" | grep -E '^/usr/bin/nitro$' || { echo "::error::/usr/bin/nitro missing from the rpm"; exit 1; }
       - run: ls -la dist/desktop
       - uses: actions/upload-artifact@v4
         with:
