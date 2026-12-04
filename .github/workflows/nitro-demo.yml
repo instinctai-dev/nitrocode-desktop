@@ -84,7 +84,7 @@ jobs:
           await snap("0-empty")
           console.log("model line:", (await text()).slice(0, 400))
           await page.locator("[contenteditable=true], textarea").first().click({ timeout: 4000 })
-          await page.keyboard.type("Build a small landing page for a bakery in this folder: index.html and style.css, with a hero, a menu with three items and a contact section. Then list the files you made.")
+          await page.keyboard.type(LANG === "ar" ? "ابنِ صفحة هبوط بسيطة لمخبز في هذا المجلد: index.html و style.css، فيها قسم رئيسي وقائمة بثلاثة أصناف وقسم للتواصل. ثم اذكر الملفات التي أنشأتها." : "Build a small landing page for a bakery in this folder: index.html and style.css, with a hero, a menu with three items and a contact section. Then list the files you made.")
           await snap("1-typed")
           await page.keyboard.press("Enter")
           for (let i = 1; i <= 24; i++) {
@@ -94,6 +94,31 @@ jobs:
             console.log("t", i * 15, "s:", t.slice(0, 700))
             if (i > 3 && /style\.css/.test(t) && /index\.html/.test(t) && !/Stop|stop generating|إيقاف/.test(t)) { console.log("done at", i * 15); break }
           }
+          const step = async (tag, fn) => { try { await fn() } catch (e) { console.log(tag, "FAILED", String(e).slice(0, 200)); await snap(tag + "-fail") } }
+          await step("p1", async () => { await page.mouse.click(1401, 32); await page.waitForTimeout(1800); await snap("3-panel-right"); console.log("panel1", (await text()).slice(0, 500)) })
+          await step("p2", async () => { await page.mouse.click(1360, 32); await page.waitForTimeout(1800); await snap("4-panel-review"); console.log("panel2", (await text()).slice(0, 500)) })
+          await step("p3", async () => { await page.mouse.click(1360, 32); await page.mouse.click(1401, 32); await page.waitForTimeout(1200) })
+          await step("sidebar", async () => { await page.mouse.click(27, 22); await page.waitForTimeout(1500); await snap("5-sidebar"); console.log("sidebar", (await text()).slice(0, 500)); await page.keyboard.press("Escape") })
+          await step("drop", async () => {
+            await page.keyboard.press("Escape")
+            await page.locator("[contenteditable=true], textarea").first().click({ timeout: 4000 })
+            await page.evaluate(async () => {
+              const dt = new DataTransfer()
+              const png = await (await fetch("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==")).blob()
+              dt.items.add(new File([png], "bakery-logo.png", { type: "image/png" }))
+              dt.items.add(new File([png], "menu-photo.png", { type: "image/png" }))
+              const t = document.elementFromPoint(40, 400) || document.body
+              for (const type of ["dragenter", "dragover", "drop"]) t.dispatchEvent(new DragEvent(type, { dataTransfer: dt, bubbles: true, cancelable: true }))
+            })
+            await page.waitForTimeout(2000); await snap("6-attachments")
+          })
+          await step("settings", async () => {
+            await page.mouse.click(27, 22); await page.waitForTimeout(1200)
+            await page.getByText("Settings", { exact: true }).first().click({ timeout: 4000 })
+            await page.waitForTimeout(1500); await snap("7-settings")
+            await page.getByText(/^(Providers|Integrations)$/i).first().click({ timeout: 4000 })
+            await page.waitForTimeout(1500); await snap("8-providers")
+          })
           await b.close()
           JS
           node demo.mjs 2>&1 | tee demo.log || true
