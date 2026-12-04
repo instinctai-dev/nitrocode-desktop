@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import type { Locale } from '@/lib/nitrocode-data';
 import Navbar from '@/components/Navbar';
 import HeroSection from '@/components/HeroSection';
+import AppPreview from '@/components/AppPreview';
 import TerminalShowcase from '@/components/TerminalShowcase';
 import FeaturesSection from '@/components/FeaturesSection';
 import WorkflowSection from '@/components/WorkflowSection';
@@ -17,6 +18,11 @@ import GetStartedModal from '@/components/GetStartedModal';
 export default function NitroCodeLanding() {
   const [locale, setLocale] = useState<Locale>('en');
   const [modalOpen, setModalOpen] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
+  }, [locale]);
 
   const toggleLocale = () => {
     setLocale((prev) => (prev === 'en' ? 'ar' : 'en'));
@@ -43,6 +49,7 @@ export default function NitroCodeLanding() {
             onToggleLocale={toggleLocale}
             onGetStarted={() => setModalOpen(true)}
           />
+          <AppPreview locale={locale} />
           <TerminalShowcase locale={locale} />
           <FeaturesSection locale={locale} />
           <WorkflowSection locale={locale} />

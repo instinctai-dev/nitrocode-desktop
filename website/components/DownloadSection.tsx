@@ -14,6 +14,7 @@ import {
   RELEASE_V14_URL,
   type Locale,
 } from '@/lib/nitrocode-data';
+import { useLatestRelease } from '@/lib/use-latest-release';
 
 interface DownloadSectionProps {
   locale: Locale;
@@ -21,6 +22,7 @@ interface DownloadSectionProps {
 
 export default function DownloadSection({ locale }: DownloadSectionProps) {
   const t = COPY[locale].download;
+  const release = useLatestRelease();
 
   const platformIcons = {
     windows: Monitor,
@@ -57,7 +59,27 @@ export default function DownloadSection({ locale }: DownloadSectionProps) {
         <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
           {DOWNLOAD_TARGETS.map((target) => {
             const Icon = platformIcons[target.id];
-            const isLatest = Boolean(target.href);
+            // Resolved live from the newest GitHub release; no tag or URL is hardcoded.
+            const directHref = release.assets[target.id] ?? target.href;
+            // A platform missing from the release is not a link; the releases page is
+            // only a fallback for when the API itself is unreachable.
+            const href = directHref || (release.status === 'none' ? release.fallbackUrl : '');
+            const isLatest = Boolean(href);
+            const releaseTag = release.tag || target.releaseTag;
+            const releaseLabel = release.tag
+              ? locale === 'ar'
+                ? 'أحدث إصدار'
+                : 'Latest release'
+              : target.releaseLabel[locale];
+            const buttonLabel = directHref
+              ? locale === 'ar'
+                ? 'تحميل ' + target.platform + ' ' + target.arch
+                : 'Download ' + target.platform + ' ' + target.arch
+              : release.status === 'none'
+                ? locale === 'ar'
+                  ? 'الإصدارات على GitHub'
+                  : 'Releases on GitHub'
+                : target.buttonLabel[locale];
 
             return (
               <article
@@ -83,10 +105,10 @@ export default function DownloadSection({ locale }: DownloadSectionProps) {
                             : 'font-medium text-[#D4D4D8]'
                         }
                       >
-                        {target.releaseLabel[locale]}
+                        {releaseLabel}
                       </p>
                       <p className="mt-0.5 text-[11px] text-[#71717A]">
-                        {target.releaseTag}
+                        {releaseTag}
                       </p>
                     </div>
                   </div>
@@ -111,8 +133,8 @@ export default function DownloadSection({ locale }: DownloadSectionProps) {
 
                 <div className="mt-7">
                   <a
-                    href={target.href || undefined}
-                    aria-disabled={!target.href}
+                    href={href || undefined}
+                    aria-disabled={!href}
                     download
                     className={`inline-flex w-full whitespace-nowrap items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-semibold transition-colors duration-150 ${
                       isLatest
@@ -121,7 +143,7 @@ export default function DownloadSection({ locale }: DownloadSectionProps) {
                     }`}
                   >
                     <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{target.buttonLabel[locale]}</span>
+                    <span>{buttonLabel}</span>
                   </a>
                 </div>
               </article>

@@ -35,10 +35,10 @@ export default function Navbar({ locale, onGetStarted, onToggleLocale }: NavbarP
           <Image
             src="/images/nitrocode-mark.png"
             alt="Nitro Code"
-            width={28}
-            height={28}
+            width={40}
+            height={40}
             referrerPolicy="no-referrer"
-            className="h-7 w-7 rounded-lg object-cover"
+            className="h-9 w-9 shrink-0 object-contain sm:h-10 sm:w-10"
           />
           <span>Nitro Code</span>
         </a>
@@ -75,10 +75,11 @@ export default function Navbar({ locale, onGetStarted, onToggleLocale }: NavbarP
               type="button"
               onClick={onToggleLocale}
               aria-label="Switch language"
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-white/10 px-2.5 text-xs font-medium text-[#E4E4E7] transition-colors hover:bg-white/5 md:hidden cursor-pointer"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-white/10 px-2.5 text-xs font-medium text-[#E4E4E7] transition-colors hover:bg-white/5 cursor-pointer"
             >
               <Globe className="h-4 w-4 text-[#E5192D]" aria-hidden="true" />
-              <span>{locale === 'ar' ? 'EN' : 'عربي'}</span>
+              <span className="sm:hidden">{locale === 'ar' ? 'EN' : 'عربي'}</span>
+              <span className="hidden sm:inline">{locale === 'ar' ? 'English' : 'العربية'}</span>
             </button>
           ) : null}
           <button

@@ -72,14 +72,7 @@ export default function HeroSection({
                 {t.kicker}
               </p>
 
-              <button
-                type="button"
-                onClick={onToggleLocale}
-                className="hidden md:inline-flex whitespace-nowrap shrink-0 items-center gap-1.5 rounded-md border border-white/10 bg-[#0C0D12] px-2.5 py-1 text-xs font-medium text-[#E4E4E7] transition-colors hover:border-[#E5192D]/45 hover:text-white cursor-pointer"
-              >
-                <Globe className="h-3.5 w-3.5 text-[#E5192D]" aria-hidden="true" />
-                <span>{t.switchLangLabel}</span>
-              </button>
+
             </div>
 
             <h1 className="mt-4 max-w-2xl text-balance font-[family-name:var(--font-display)] text-[clamp(2.5rem,4.8vw,4.15rem)] font-extrabold leading-[1.08] tracking-tight text-white">
@@ -178,7 +171,7 @@ export default function HeroSection({
               />
 
               {!imgError ? (
-                <div className="relative mx-auto aspect-square w-full max-w-[380px]">
+                <div className="relative mx-auto aspect-square w-full max-w-[420px]">
                   <Image
                     src="/images/nitrocode-hero-icon.png"
                     alt="Nitro Code orbital coding agent emblem"
@@ -186,12 +179,7 @@ export default function HeroSection({
                     priority
                     referrerPolicy="no-referrer"
                     onError={() => setImgError(true)}
-                    className="object-contain drop-shadow-[0_24px_48px_rgba(229,25,45,0.28)]"
-                  />
-                  {/* Soft edge vignette blending into #060608 canvas */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 rounded-3xl "
+                    className="object-contain"
                   />
                 </div>
               ) : (

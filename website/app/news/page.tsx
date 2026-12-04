@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import news from '@/lib/news.json';
@@ -8,6 +8,10 @@ import type { Locale } from '@/lib/nitrocode-data';
 
 export default function NewsPage() {
   const [locale, setLocale] = useState<Locale>('en');
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
+  }, [locale]);
   return (
     <div
       dir={locale === 'ar' ? 'rtl' : 'ltr'}

@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { COPY, DOWNLOAD_TARGETS, type Locale } from '@/lib/nitrocode-data';
+import { useLatestRelease } from '@/lib/use-latest-release';
 
 interface GetStartedModalProps {
   open: boolean;
@@ -29,6 +30,7 @@ export default function GetStartedModal({
   const [tab, setTab] = useState<'desktop' | 'cli'>('desktop');
   const [os, setOs] = useState<keyof typeof OS_COMMANDS>('CLI');
   const [copied, setCopied] = useState(false);
+  const release = useLatestRelease();
 
   if (!open) return null;
 
@@ -97,7 +99,24 @@ export default function GetStartedModal({
 
         {tab === 'desktop' ? (
           <div className="mt-5 space-y-3">
-            {DOWNLOAD_TARGETS.map((target) => (
+            {DOWNLOAD_TARGETS.map((target) => {
+              const directHref = release.assets[target.id] ?? target.href;
+              const href = directHref || (release.status === 'none' ? release.fallbackUrl : '');
+              const releaseLabel = release.tag
+                ? locale === 'ar'
+                  ? 'أحدث إصدار'
+                  : 'Latest release'
+                : target.releaseLabel[locale];
+              const buttonLabel = directHref
+                ? locale === 'ar'
+                  ? 'تحميل ' + target.platform + ' ' + target.arch
+                  : 'Download ' + target.platform + ' ' + target.arch
+                : release.status === 'none'
+                  ? locale === 'ar'
+                    ? 'الإصدارات على GitHub'
+                    : 'Releases on GitHub'
+                  : target.buttonLabel[locale];
+              return (
               <div
                 key={target.id}
                 className="rounded-xl border border-white/10 bg-[#07080C] p-3.5"
@@ -108,18 +127,18 @@ export default function GetStartedModal({
                       {target.platform} {target.arch}
                     </p>
                     <p className="mt-0.5 font-[family-name:var(--font-mono)] text-[11px] text-[#8E8E98]">
-                      {target.releaseLabel[locale]} · {target.fileFormat}
+                      {releaseLabel} · {target.fileFormat}
                     </p>
                   </div>
 
                   <a
-                    href={target.href || undefined}
-                    aria-disabled={!target.href}
+                    href={href || undefined}
+                    aria-disabled={!href}
                     download
-                    className={`inline-flex whitespace-nowrap shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold text-white transition-colors ${target.href ? "bg-[#E5192D] hover:bg-[#C91325]" : "pointer-events-none bg-white/10 text-white/60"}`}
+                    className={`inline-flex whitespace-nowrap shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold text-white transition-colors ${href ? "bg-[#E5192D] hover:bg-[#C91325]" : "pointer-events-none bg-white/10 text-white/60"}`}
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{target.buttonLabel[locale]}</span>
+                    <span>{buttonLabel}</span>
                   </a>
                 </div>
 
@@ -133,7 +152,8 @@ export default function GetStartedModal({
                   </p>
                 )}
               </div>
-            ))}
+              );
+            })}
           </div>
         ) : (
           <div className="mt-5 space-y-4">
