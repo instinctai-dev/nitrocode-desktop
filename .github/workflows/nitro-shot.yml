@@ -51,40 +51,70 @@ jobs:
           import { chromium } from "playwright"
           import fs from "node:fs"
           const pw = fs.readFileSync("/tmp/serve.log", "utf8").match(/server password (\S+)/)[1]
+          const auth = "Basic " + Buffer.from("opencode:" + pw).toString("base64")
+          const LANG = process.env.SHOT_LANG || "en"
+          // fake demo key so a provider shows as connected (ephemeral CI server only)
+          for (const u of ["/auth/openrouter"]) {
+            const r = await fetch("http://127.0.0.1:4096" + u, { method: "PUT", headers: { "content-type": "application/json", authorization: auth }, body: JSON.stringify({ type: "api", key: "sk-or-v1-demo-not-real" }) }).catch((e) => ({ status: String(e) }))
+            console.log("seed key", u, r.status)
+          }
           const b = await chromium.launch()
-          for (const [name, vp, scheme] of [["desktop-dark",{width:1280,height:800},"dark"],["mobile-dark",{width:390,height:844},"dark"]]) {
+          const b64 = (s) => Buffer.from(s).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
+          for (const [name, vp, scheme] of [["desktop-dark",{width:1280,height:800},"dark"],["desktop-light",{width:1280,height:800},"light"]]) {
             const ctx = await b.newContext({ viewport: vp, locale: "en-US", colorScheme: scheme })
+            await ctx.addInitScript((l) => { try { localStorage.setItem("opencode.global.dat:language", JSON.stringify({ locale: l })) } catch {} }, LANG)
             const page = await ctx.newPage()
+            const snap = async (tag) => { await page.waitForTimeout(1200); await page.screenshot({ path: `${name}-${tag}.png` }) }
+            const dump = async (tag) => console.log(name, tag, (await page.evaluate(() => (document.querySelector("[role=dialog]") || document.body).innerText)).slice(0, 900).replace(/\n/g, " / "))
             await page.goto("http://127.0.0.1:4096/", { waitUntil: "networkidle" }).catch(() => {})
             await page.waitForTimeout(2500)
-            await page.screenshot({ path: `${name}-1-connect.png` })
-            try {
-              await page.getByRole("button", { name: /كلمة المرور/ }).click({ timeout: 4000 })
-            } catch { try { await page.getByText("استخدام كلمة المرور").click({ timeout: 4000 }) } catch (e) { console.log("no pw link", String(e).slice(0,80)) } }
-            await page.waitForTimeout(800)
-            console.log(name, "inputs:", await page.evaluate(() => [...document.querySelectorAll("input")].map(i => i.id + ":" + i.type + ":" + (i.value||"").slice(0,30)).join(" | ")))
+            try { await page.getByText(/password/i).first().click({ timeout: 3000 }) } catch {}
+            await page.waitForTimeout(600)
             const urlInput = page.locator("input:not([type=password])").first()
-            if (await urlInput.count()) { await urlInput.fill("http://127.0.0.1:4096") }
-            await page.locator("#server-connect-password").fill(pw).catch((e) => console.log("pw fill fail"))
-            await page.screenshot({ path: `${name}-2-filled.png` })
-            await page.locator("button[type=submit], form button").last().click().catch((e) => console.log("submit fail"))
+            if (await urlInput.count()) await urlInput.fill("http://127.0.0.1:4096")
+            await page.locator("#server-connect-password").fill(pw).catch(() => console.log("pw fill fail"))
+            await page.locator("button[type=submit], form button").last().click().catch(() => console.log("submit fail"))
             await page.waitForTimeout(6000)
-            console.log(name, "after:", (await page.evaluate(() => document.body.innerText)).slice(0, 300).replace(/\n/g, " / "), await page.evaluate(() => document.documentElement.lang + " " + document.documentElement.dir))
-            await page.screenshot({ path: `${name}-3-home.png` })
-            const dump = async (tag) => console.log(name, tag, (await page.evaluate(() => (document.querySelector("[role=dialog]") || document.body).innerText)).slice(0, 700).replace(/\n/g, " / "))
+            console.log(name, "lang", await page.evaluate(() => document.documentElement.lang + " " + document.documentElement.dir), page.url())
+            await snap("1-home")
+            await dump("home")
+            // open the project session screen
+            await page.goto(`http://127.0.0.1:4096/${b64("/tmp/proj")}/session`, { waitUntil: "networkidle" }).catch(() => {})
+            await page.waitForTimeout(4000)
+            console.log(name, "session url", page.url())
+            await snap("2-session")
+            await dump("session")
             try {
-              await page.getByText(/75/).first().click({ timeout: 5000 })
+              const ed = page.locator("[contenteditable=true], textarea").first()
+              await ed.click({ timeout: 4000 })
+              await page.keyboard.type("Build me a small landing page for a bakery")
+              await snap("3-session-typed")
+            } catch (e) { console.log("type fail", String(e).slice(0, 120)) }
+            // settings > providers
+            try {
+              await page.keyboard.press("Control+,")
               await page.waitForTimeout(1500)
-              await page.screenshot({ path: `${name}-4-providers.png` })
-              await dump("providers")
+              await dump("settings")
+              await page.getByText(/^(Providers|Integrations)$/i).first().click({ timeout: 4000 })
+              await snap("4-settings-providers")
+              await dump("settings-providers")
+            } catch (e) { console.log("settings fail", String(e).slice(0, 150)); await snap("4-settings-fail") }
+            try { await page.getByText(/accounts?/i).first().click({ timeout: 3000 }); await snap("5-accounts"); await dump("accounts") } catch (e) { console.log("accounts click fail", String(e).slice(0,100)) }
+            await page.keyboard.press("Escape")
+            await page.waitForTimeout(500)
+            await page.goto(`http://127.0.0.1:4096/${b64("/tmp/proj")}/session`, { waitUntil: "networkidle" }).catch(() => {})
+            await page.waitForTimeout(3000)
+            // connect-provider dialog
+            try {
+              await page.getByText(/Connect|75/).first().click({ timeout: 5000 })
+              await snap("6-connect-providers")
+              await dump("connect-providers")
               await page.locator("[role=dialog] input").first().fill("OpenRouter")
-              await page.waitForTimeout(1000)
-              await page.screenshot({ path: `${name}-5-search.png` })
+              await page.waitForTimeout(800)
               await page.locator("[role=dialog]").getByText(/OpenRouter/i).first().click({ timeout: 5000 })
-              await page.waitForTimeout(1500)
-              await page.screenshot({ path: `${name}-6-openrouter.png` })
+              await snap("7-openrouter-key")
               await dump("openrouter")
-            } catch (e) { console.log(name, "provider flow failed", String(e).slice(0, 200)); await page.screenshot({ path: `${name}-9-fail.png` }) }
+            } catch (e) { console.log(name, "provider flow failed", String(e).slice(0, 200)); await snap("9-fail") }
             await ctx.close()
           }
           await b.close()
