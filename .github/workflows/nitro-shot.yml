@@ -16,6 +16,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/local/share/boost && df -h /
       - uses: actions/checkout@v4
       - name: Set up Bun
         uses: ./.github/actions/setup-bun
@@ -33,9 +35,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
       - name: Start server
         run: |
-          BIN=$(ls packages/cli/dist/cli-linux-x64/bin/opencode)
+          mkdir -p /tmp/keep && cp packages/cli/dist/cli-linux-x64/bin/opencode /tmp/keep/opencode
+          rm -rf node_modules packages/*/node_modules .cache ~/.bun/install/cache packages/cli/dist/.bun
+          df -h /
+          BIN=../../keep/opencode
           mkdir -p /tmp/proj && cd /tmp/proj && git init -q
-          (HOME=/tmp/home XDG_CONFIG_HOME=/tmp/home/.config nohup "$GITHUB_WORKSPACE/$BIN" serve --hostname 127.0.0.1 --port 4096 > /tmp/serve.log 2>&1 &)
+          (HOME=/tmp/home XDG_CONFIG_HOME=/tmp/home/.config nohup /tmp/keep/opencode serve --hostname 127.0.0.1 --port 4096 > /tmp/serve.log 2>&1 &)
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:4096/ -o /tmp/index.html && break; sleep 2; done
           head -c 600 /tmp/index.html; echo; tail -20 /tmp/serve.log
       - name: Screenshots
@@ -70,11 +75,13 @@ jobs:
           }
           await b.close()
           JS
-          node shot.mjs
+          node shot.mjs 2>&1 | tee shot.log || true
+          df -h /
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: nitro-shots
           path: |
             shots/*.png
+            shots/shot.log
             /tmp/serve.log
