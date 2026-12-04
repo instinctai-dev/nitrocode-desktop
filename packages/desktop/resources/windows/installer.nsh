@@ -1,10 +1,33 @@
 ; The `nitro` command. The app ships the CLI as resources\opencode-cli.exe; a nitro.cmd next to it and the install
 ; directory on the user's PATH make `nitro service get password` (and every other CLI command) work in a terminal. The
 ; installer is per-user, so only HKCU\Environment is touched, and the uninstaller takes the entry out again.
-!include "StrFunc.nsh"
 !include "WinMessages.nsh"
-${StrFunc} StrContains
-${StrFunc} StrRep
+
+; NSIS has no built-in substring search, and the ${StrFunc} declarations from StrFunc.nsh do not compile under
+; electron-builder's makensis ("Invalid command: String"), so this is a small hand-written search: ${out} becomes 1
+; when ${needle} appears anywhere in ${haystack}.
+!macro nitroContains out haystack needle
+  Push $R7
+  Push $R8
+  Push $R9
+  StrCpy $R7 "${haystack}"
+  StrLen $R8 "${needle}"
+  StrCpy ${out} 0
+  ${Do}
+    ${If} $R7 == ""
+      ${ExitDo}
+    ${EndIf}
+    StrCpy $R9 $R7 $R8
+    ${If} $R9 == "${needle}"
+      StrCpy ${out} 1
+      ${ExitDo}
+    ${EndIf}
+    StrCpy $R7 $R7 "" 1
+  ${Loop}
+  Pop $R9
+  Pop $R8
+  Pop $R7
+!macroend
 
 ; electron-builder names a one-click per-user install directory after the package name, which every
 ; channel shares, so OpenCode, OpenCode Beta and OpenCode Dev all installed into one "@opencodedesktop"
@@ -51,8 +74,8 @@ ${StrFunc} StrRep
   FileClose $0
 
   ReadRegStr $1 HKCU "Environment" "Path"
-  ${StrContains} $2 "$INSTDIR" $1
-  ${If} $2 == ""
+  !insertmacro nitroContains $2 "$1" "$INSTDIR"
+  ${If} $2 == 0
     ${If} $1 == ""
       WriteRegExpandStr HKCU "Environment" "Path" "$INSTDIR"
     ${Else}
@@ -68,8 +91,24 @@ ${StrFunc} StrRep
 
   ReadRegStr $1 HKCU "Environment" "Path"
   ${If} $1 != ""
-    ${StrRep} $3 "$1" "$INSTDIR;" ""
-    ${StrRep} $2 "$3" ";$INSTDIR" ""
+    ; The entry is only ever written as a prefix ("$INSTDIR;<old path>"), so the uninstaller takes it off the
+    ; front; a later edit by the user can leave it at the end, which the second branch handles.
+    StrLen $3 "$INSTDIR"
+    IntOp $3 $3 + 1
+    StrCpy $2 "$1"
+    StrCpy $4 $1 $3
+    ${If} $4 == "$INSTDIR;"
+      StrCpy $2 $1 "" $3
+    ${Else}
+      StrLen $5 $1
+      IntOp $6 $5 - $3
+      ${If} $6 >= 0
+        StrCpy $4 $1 $3 $6
+        ${If} $4 == ";$INSTDIR"
+          StrCpy $2 $1 $6
+        ${EndIf}
+      ${EndIf}
+    ${EndIf}
     ${If} $2 == "$INSTDIR"
       StrCpy $2 ""
     ${EndIf}
