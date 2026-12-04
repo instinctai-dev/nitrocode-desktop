@@ -1,0 +1,45 @@
+/* Nitro Code brand layer. One red, #E5192D, used only where it earns attention; every other surface stays neutral.
+   Accent text, links and the focus ring come from the oc-2 theme tokens (packages/ui/src/theme/themes/oc-2.json).
+   This file covers the few places that need an explicit mark. It is imported last, in the utilities layer, so it wins
+   over the component styles it adjusts. */
+
+:root {
+  --nitro-red: #e5192d;
+  /* Activity marks sit on a background, so the light theme uses the darker red and the dark theme the brighter one. */
+  --nitro-activity: #c2101c;
+}
+
+[data-color-scheme="dark"] {
+  --nitro-activity: #ff5a66;
+}
+
+/* The tab that has focus: a short red rule under it. */
+[data-titlebar-tab-slot][data-active="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 10px;
+  bottom: 3px;
+  height: 2px;
+  border-radius: 9999px;
+  background: var(--nitro-red);
+  pointer-events: none;
+}
+
+/* The selected row in the sidebar list: a red edge, so the current session reads at a glance. */
+[data-slot="navigation-row"][data-selected] {
+  box-shadow: inset 2px 0 0 var(--nitro-red);
+}
+
+[data-slot="navigation-row"][data-selected]:dir(rtl) {
+  box-shadow: inset -2px 0 0 var(--nitro-red);
+}
+
+/* The user's own message: a red edge on the bubble. */
+[data-component="user-message"] [data-slot="user-message-text"] {
+  box-shadow: inset 2px 0 0 var(--nitro-red);
+}
+
+/* The app's one activity spinner (activity chip, subagent rows, task cards, loading tabs): red while the agent works. */
+[data-component="session-progress-indicator-v2"] {
+  color: var(--nitro-activity);
+}
