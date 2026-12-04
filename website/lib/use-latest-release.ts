@@ -55,8 +55,14 @@ async function fetchLatest(): Promise<LatestRelease> {
     });
     if (!res.ok) return EMPTY;
     const list = await res.json();
+    // GitHub does not always return these newest-first, and the first entry wins the buttons, so sort explicitly:
+    // a stale release listed first would keep the download buttons serving an old build.
     const release = Array.isArray(list)
-      ? list.find((r: { draft?: boolean }) => r && r.draft !== true)
+      ? [...list]
+          .filter((r: { draft?: boolean }) => r && r.draft !== true)
+          .sort((a: { created_at?: string }, b: { created_at?: string }) =>
+            String(b.created_at ?? "").localeCompare(String(a.created_at ?? "")),
+          )[0] ?? null
       : null;
     if (!release) return EMPTY;
     const assets: Partial<Record<PlatformId, string>> = {};
