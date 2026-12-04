@@ -48,6 +48,17 @@ jobs:
           if (-not $app) { $app = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter *.exe | Where-Object { $_.Name -notmatch 'nstall|elevate' } | Sort-Object Length -Descending | Select-Object -First 1 }
           "app exe: $($app.FullName)" | Tee-Object -Append out/log.txt
           Save-Icon $app.FullName out/app-exe-icon.png
+          $cli = Join-Path (Split-Path $app.FullName) "resources\opencode-cli.exe"
+          "== CLI direct run: $cli" | Tee-Object -Append out/log.txt
+          Get-Process | Where-Object { $_.Path -like '*dev.nitro.code*' } | Stop-Process -Force -ErrorAction SilentlyContinue
+          Start-Sleep 2
+          & $cli --version 2>&1 | Out-String | Tee-Object -Append out/log.txt
+          $pc = Start-Process $cli -ArgumentList 'serve','--hostname','127.0.0.1','--port','4099' -PassThru -RedirectStandardOutput out/cli-out.txt -RedirectStandardError out/cli-err.txt
+          Start-Sleep 25
+          "cli exited: $($pc.HasExited) code: $(if ($pc.HasExited) { $pc.ExitCode })" | Tee-Object -Append out/log.txt
+          try { (Invoke-WebRequest http://127.0.0.1:4099/ -UseBasicParsing -TimeoutSec 5).StatusCode | Tee-Object -Append out/log.txt } catch { "http fail: $($_.Exception.Message)" | Tee-Object -Append out/log.txt }
+          Get-Content out/cli-out.txt, out/cli-err.txt -ErrorAction SilentlyContinue | Select-Object -First 40 | Tee-Object -Append out/log.txt
+          Stop-Process -Id $pc.Id -Force -ErrorAction SilentlyContinue
           Get-Process | Where-Object { $_.Path -like '*dev.nitro.code*' } | Stop-Process -Force -ErrorAction SilentlyContinue
           Start-Sleep 3
           Start-Process $app.FullName -ArgumentList '--remote-debugging-port=9222'
