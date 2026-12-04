@@ -139,6 +139,18 @@ jobs:
           netstat -ano | Select-String LISTEN | Out-String | Tee-Object -Append out/log.txt
           Get-ChildItem "$env:APPDATA" -Recurse -Include *.log -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'nitro|opencode' } | ForEach-Object { "== $($_.FullName)"; Get-Content $_.FullName -Tail 40 } | Out-String | Tee-Object -Append out/log.txt
           Get-ChildItem "$env:LOCALAPPDATA","$env:USERPROFILE\.local" -Recurse -Include *.log -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'nitro|opencode' } | ForEach-Object { "== $($_.FullName)"; Get-Content $_.FullName -Tail 40 } | Out-String | Tee-Object -Append out/log.txt
+      - name: Uninstall and check the command is gone
+        if: always()
+        shell: pwsh
+        run: |
+          $dir = "$env:LOCALAPPDATA\Programs\dev.nitro.code"
+          $un = Get-ChildItem $dir -Filter 'Uninstall*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $un) { "no uninstaller in $dir" | Tee-Object -Append out/log.txt; exit 1 }
+          Start-Process -FilePath $un.FullName -ArgumentList '/S' -Wait
+          Start-Sleep 25
+          "nitro.cmd after uninstall: $(Test-Path (Join-Path $dir 'nitro.cmd'))" | Tee-Object -Append out/log.txt
+          $p = (Get-ItemProperty -Path 'HKCU:\Environment' -Name Path -ErrorAction SilentlyContinue).Path
+          "install dir still on user PATH: $([bool]($p -and $p.Contains($dir)))" | Tee-Object -Append out/log.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
