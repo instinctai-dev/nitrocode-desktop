@@ -131,7 +131,7 @@ export default function DownloadSection({ locale }: DownloadSectionProps) {
                     </p>
                   )}
 
-                  {target.note && (
+                  {hasAsset && target.note && (
                     <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-3.5 text-xs leading-relaxed text-amber-200/90">
                       <AlertTriangle
                         className="mt-0.5 h-4 w-4 shrink-0 text-amber-400"
