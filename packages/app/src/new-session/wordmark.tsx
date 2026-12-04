@@ -161,9 +161,7 @@ export function NewSessionWordmark(props: {
   sound?: () => boolean
 }) {
   // Read once: the lodger stays mounted after handing over to the pin board, and can be dragged back into the hole.
-  // Nitro: no pixel-wordmark easter egg, show the Nitro Code logo instead.
-  const lodger = undefined as ReturnType<typeof selectWordmarkLodger> | undefined
-  void selectWordmarkLodger
+  const lodger = selectWordmarkLodger(props.state())
   let box!: HTMLDivElement
 
   return (
@@ -180,7 +178,7 @@ export function NewSessionWordmark(props: {
         data-slot="wordmark-box"
         class="relative mx-auto aspect-[234/42] w-4/5"
       >
-        <Logo class="absolute inset-0 h-full w-full" />
+        <Logo class="nitro-logo absolute inset-0 z-10 h-full w-full" />
         <Show when={lodger}>
           <WordmarkLodger
             box={box}

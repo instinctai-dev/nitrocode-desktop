@@ -69,3 +69,8 @@
 :root[data-motion="reduce"] [data-component="new-session-wordmark"] .wordmark-shimmer {
   animation: none;
 }
+
+/* Nitro Code: hide the upstream pixel wordmark, the Nitro logo is drawn on top. */
+[data-component="new-session-wordmark"] [data-slot="wordmark-box"] > :not(.nitro-logo) {
+  display: none !important;
+}
