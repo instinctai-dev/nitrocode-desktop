@@ -59,6 +59,13 @@ jobs:
           try { (Invoke-WebRequest http://127.0.0.1:4099/ -UseBasicParsing -TimeoutSec 5).StatusCode | Tee-Object -Append out/log.txt } catch { "http fail: $($_.Exception.Message)" | Tee-Object -Append out/log.txt }
           Get-Content out/cli-out.txt, out/cli-err.txt -ErrorAction SilentlyContinue | Select-Object -First 40 | Tee-Object -Append out/log.txt
           Stop-Process -Id $pc.Id -Force -ErrorAction SilentlyContinue
+          "== serve --service direct" | Tee-Object -Append out/log.txt
+          $ps = Start-Process $cli -ArgumentList 'serve','--service' -PassThru -RedirectStandardOutput out/svc-out.txt -RedirectStandardError out/svc-err.txt
+          Start-Sleep 15
+          "svc exited: $($ps.HasExited) code: $(if ($ps.HasExited) { $ps.ExitCode })" | Tee-Object -Append out/log.txt
+          Get-Content out/svc-out.txt, out/svc-err.txt -ErrorAction SilentlyContinue | Select-Object -First 60 | Tee-Object -Append out/log.txt
+          Get-ChildItem "$env:USERPROFILE\.local\state" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 20 FullName | Out-String | Tee-Object -Append out/log.txt
+          Stop-Process -Id $ps.Id -Force -ErrorAction SilentlyContinue
           Get-Process | Where-Object { $_.Path -like '*dev.nitro.code*' } | Stop-Process -Force -ErrorAction SilentlyContinue
           Start-Sleep 3
           Start-Process $app.FullName -ArgumentList '--remote-debugging-port=9222'
