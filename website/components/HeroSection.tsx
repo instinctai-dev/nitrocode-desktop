@@ -12,7 +12,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { COPY, RELEASE_V14_URL, type Locale } from '@/lib/nitrocode-data';
-import AppWindow from '@/components/AppWindow';
+import AppMock from '@/components/AppMock';
 
 interface HeroSectionProps {
   locale: Locale;
@@ -134,11 +134,7 @@ export default function HeroSection({
             aria-hidden="true"
             className="pointer-events-none absolute left-1/2 top-6 h-[380px] w-[min(1000px,94vw)] -translate-x-1/2 rounded-full bg-[#E5192D]/16 blur-[130px]"
           />
-          <AppWindow
-            locale={locale}
-            priority
-            className="relative max-w-5xl"
-          />
+          <AppMock locale={locale} className="relative max-w-5xl" />
         </motion.div>
 
         {/* Unboxed 3-item Capability Strip */}

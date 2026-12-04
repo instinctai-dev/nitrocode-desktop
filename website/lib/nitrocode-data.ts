@@ -106,11 +106,10 @@ export const COPY = {
     appPreview: {
       kicker: 'The app',
       heading: 'Your whole workflow, in one window',
-      sub: 'The Nitro Code desktop app on Windows: sessions, model providers and the agent in one place.',
-      windowTag: 'Windows',
-      alt: 'Nitro Code desktop app building a demo bakery landing page on Windows',
+      sub: 'The Nitro Code app: sessions, model providers and the agent in one place.',
+      alt: 'Coded mock-up of the Nitro Code app window',
       caption:
-        'Real capture of the Nitro Code app building a demo bakery landing page on Windows.',
+        'Interface mock-up of Nitro Code building the Willow & Crumb bakery landing page.',
     },
     terminal: {
       windowTitle: 'Nitro Code',
@@ -277,11 +276,10 @@ Add rate limiting to /api/auth/login and write tests`,
     appPreview: {
       kicker: 'التطبيق',
       heading: 'كل سير عملك في نافذة واحدة',
-      sub: 'تطبيق Nitro Code على Windows: الجلسات ومزوّدو النماذج والوكيل في مكان واحد.',
-      windowTag: 'Windows',
-      alt: 'تطبيق Nitro Code وهو يبني صفحة هبوط تجريبية لمخبز على Windows',
+      sub: 'تطبيق Nitro Code: الجلسات ومزوّدو النماذج والوكيل في مكان واحد.',
+      alt: 'نموذج لواجهة تطبيق Nitro Code',
       caption:
-        'صورة حقيقية للتطبيق وهو يبني صفحة هبوط تجريبية لمخبز على Windows.',
+        'نموذج لواجهة Nitro Code وهو يبني صفحة هبوط مخبز Willow & Crumb.',
     },
     terminal: {
       windowTitle: 'Nitro Code',

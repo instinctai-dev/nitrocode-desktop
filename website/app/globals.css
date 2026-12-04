@@ -34,3 +34,14 @@
     0 0 0 1px rgba(229, 25, 45, 0.35),
     0 24px 70px -12px rgba(229, 25, 45, 0.24);
 }
+
+/* Coded app mock: streaming caret and running-status pulse */
+@keyframes nitro-caret {
+  0%, 45% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@keyframes nitro-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
