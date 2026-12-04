@@ -30,7 +30,7 @@ jobs:
         working-directory: packages/cli
         run: bun run build && rm -rf dist/.bun
         env:
-          OPENCODE_TARGET: windows-x64
+          OPENCODE_TARGET: windows-x64-baseline
           BUN_COMPILE_RELEASE: bun-v1.4.4
           OPENCODE_MODELS_SNAPSHOT: ${{ github.workspace }}/.cache/models-catalog/api.json
           GH_TOKEN: ${{ github.token }}
