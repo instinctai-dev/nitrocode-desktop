@@ -78,43 +78,48 @@ jobs:
             console.log(name, "lang", await page.evaluate(() => document.documentElement.lang + " " + document.documentElement.dir), page.url())
             await snap("1-home")
             await dump("home")
-            // open the project session screen
-            await page.goto(`http://127.0.0.1:4096/${b64("/tmp/proj")}/session`, { waitUntil: "networkidle" }).catch(() => {})
-            await page.waitForTimeout(4000)
-            console.log(name, "session url", page.url())
-            await snap("2-session")
-            await dump("session")
-            try {
-              const ed = page.locator("[contenteditable=true], textarea").first()
-              await ed.click({ timeout: 4000 })
-              await page.keyboard.type("Build me a small landing page for a bakery")
-              await snap("3-session-typed")
-            } catch (e) { console.log("type fail", String(e).slice(0, 120)) }
-            // settings > providers
-            try {
-              await page.keyboard.press("Control+,")
-              await page.waitForTimeout(1500)
-              await dump("settings")
-              await page.getByText(/^(Providers|Integrations)$/i).first().click({ timeout: 4000 })
-              await snap("4-settings-providers")
-              await dump("settings-providers")
-            } catch (e) { console.log("settings fail", String(e).slice(0, 150)); await snap("4-settings-fail") }
-            try { await page.getByText(/accounts?/i).first().click({ timeout: 3000 }); await snap("5-accounts"); await dump("accounts") } catch (e) { console.log("accounts click fail", String(e).slice(0,100)) }
-            await page.keyboard.press("Escape")
-            await page.waitForTimeout(500)
-            await page.goto(`http://127.0.0.1:4096/${b64("/tmp/proj")}/session`, { waitUntil: "networkidle" }).catch(() => {})
-            await page.waitForTimeout(3000)
-            // connect-provider dialog
-            try {
-              await page.getByText(/Connect|75/).first().click({ timeout: 5000 })
-              await snap("6-connect-providers")
-              await dump("connect-providers")
+            const step = async (tag, fn) => { try { await fn(); } catch (e) { console.log(name, tag, "FAILED", String(e).slice(0, 160)); await snap(tag + "-fail") } }
+            // connect provider with a fake demo key (ephemeral CI server)
+            await step("a-connect", async () => {
+              await page.getByText(/75\+ providers/).first().click({ timeout: 5000 })
+              await snap("2-connect-providers"); await dump("connect-providers")
               await page.locator("[role=dialog] input").first().fill("OpenRouter")
               await page.waitForTimeout(800)
               await page.locator("[role=dialog]").getByText(/OpenRouter/i).first().click({ timeout: 5000 })
-              await snap("7-openrouter-key")
-              await dump("openrouter")
-            } catch (e) { console.log(name, "provider flow failed", String(e).slice(0, 200)); await snap("9-fail") }
+              await snap("3-openrouter-key"); await dump("openrouter")
+              await page.locator("[role=dialog] input").first().fill("sk-or-v1-demo-not-a-real-key")
+              await snap("3b-openrouter-key-filled")
+              await page.locator("[role=dialog] button[type=submit], [role=dialog] button:has-text('Submit'), [role=dialog] button:has-text('Continue')").last().click({ timeout: 4000 })
+              await page.waitForTimeout(2500); await snap("3c-after-key"); await dump("after-key")
+              await page.keyboard.press("Escape")
+            })
+            // add project
+            await step("b-project", async () => {
+              await page.getByText("Add project").first().click({ timeout: 5000 })
+              await snap("4-add-project"); await dump("add-project")
+              const inp = page.locator("[role=dialog] input").first()
+              await inp.fill("/tmp/proj"); await page.waitForTimeout(1200); await snap("4b-add-project-typed")
+              await page.keyboard.press("Enter"); await page.waitForTimeout(3000)
+              await snap("5-after-add"); await dump("after-add")
+            })
+            await step("c-session", async () => {
+              await page.getByText(/New session/i).first().click({ timeout: 4000 }).catch(() => {})
+              await page.waitForTimeout(2500)
+              console.log(name, "url", page.url())
+              await snap("6-session"); await dump("session")
+              await page.locator("[contenteditable=true], textarea").first().click({ timeout: 4000 })
+              await page.keyboard.type("Build me a small landing page for a bakery")
+              await snap("7-session-typed")
+            })
+            await step("d-settings", async () => {
+              await page.keyboard.press("Escape")
+              await page.getByText("Settings").first().click({ timeout: 4000 })
+              await snap("8-settings"); await dump("settings")
+              await page.getByText(/^(Providers|Integrations)$/i).first().click({ timeout: 4000 })
+              await snap("9-settings-providers"); await dump("settings-providers")
+              await page.getByText(/accounts?/i).first().click({ timeout: 3000 })
+              await snap("10-accounts"); await dump("accounts")
+            })
             await ctx.close()
           }
           await b.close()
