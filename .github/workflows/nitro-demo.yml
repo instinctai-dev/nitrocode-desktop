@@ -8,6 +8,9 @@ on:
       lang:
         description: UI language (en or ar)
         default: en
+      theme:
+        description: Color scheme for the capture (dark or light)
+        default: dark
 
 permissions:
   contents: read
@@ -51,6 +54,7 @@ jobs:
       - name: Demo capture
         env:
           SHOT_LANG: ${{ inputs.lang }}
+          SHOT_THEME: ${{ inputs.theme }}
         run: |
           mkdir -p shots && cd shots
           npm init -y >/dev/null && npm i playwright >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
@@ -59,13 +63,14 @@ jobs:
           import fs from "node:fs"
           const pw = fs.readFileSync("/tmp/serve.log", "utf8").match(/server password (\S+)/)[1]
           const LANG = process.env.SHOT_LANG || "en"
+          const THEME = process.env.SHOT_THEME || "dark"
           // Labels are the only language-dependent handles; everything else uses the app's own data attributes.
           const L =
             LANG === "ar"
               ? { addProject: "إضافة مشروع", selectFolder: "اختيار مجلد", newSession: "جلسة جديدة" }
               : { addProject: "Add project", selectFolder: "Select folder", newSession: "New session" }
           const b = await chromium.launch()
-          const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, locale: "en-US", colorScheme: "dark" })
+          const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, locale: "en-US", colorScheme: THEME })
           await ctx.addInitScript((l) => { try { localStorage.setItem("opencode.global.dat:language", JSON.stringify({ locale: l })) } catch {} }, LANG)
           const page = await ctx.newPage()
           const snap = async (tag) => { await page.screenshot({ path: `demo-${LANG}-${tag}.png` }) }
