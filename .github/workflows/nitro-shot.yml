@@ -1,0 +1,66 @@
+name: nitro-shot
+
+# Builds the Linux CLI (which embeds the web UI), runs it headless and takes Arabic/RTL screenshots.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  OPENCODE_CHANNEL: prod
+  OPENCODE_VERSION: 2.4.4
+
+jobs:
+  shot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+        with:
+          bun-version: 1.4.4
+      - name: Fetch models catalog
+        run: bun packages/core/script/update-models-snapshot.ts .cache/models-catalog/api.json
+      - name: Build CLI (linux-x64)
+        working-directory: packages/cli
+        run: bun run build && rm -rf dist/.bun
+        env:
+          OPENCODE_TARGET: linux-x64
+          BUN_COMPILE_RELEASE: bun-v1.4.4
+          OPENCODE_MODELS_SNAPSHOT: ${{ github.workspace }}/.cache/models-catalog/api.json
+          GH_TOKEN: ${{ github.token }}
+      - name: Start server
+        run: |
+          BIN=$(ls packages/cli/dist/cli-linux-x64/bin/opencode)
+          mkdir -p /tmp/proj && cd /tmp/proj && git init -q
+          (HOME=/tmp/home XDG_CONFIG_HOME=/tmp/home/.config nohup "$GITHUB_WORKSPACE/$BIN" serve --hostname 127.0.0.1 --port 4096 > /tmp/serve.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:4096/ -o /tmp/index.html && break; sleep 2; done
+          head -c 600 /tmp/index.html; echo; tail -20 /tmp/serve.log
+      - name: Screenshots
+        run: |
+          mkdir -p shots && cd shots
+          npm init -y >/dev/null && npm i playwright >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
+          cat > shot.mjs <<'JS'
+          import { chromium } from "playwright"
+          const b = await chromium.launch()
+          for (const [name, vp, scheme] of [["desktop-dark",{width:1280,height:800},"dark"],["desktop-light",{width:1280,height:800},"light"],["mobile-dark",{width:390,height:844},"dark"]]) {
+            const ctx = await b.newContext({ viewport: vp, locale: "en-US", colorScheme: scheme })
+            const page = await ctx.newPage()
+            await page.goto("http://127.0.0.1:4096/", { waitUntil: "networkidle" }).catch(() => {})
+            await page.waitForTimeout(4000)
+            console.log(name, await page.evaluate(() => document.documentElement.lang + " " + document.documentElement.dir))
+            await page.screenshot({ path: `${name}.png` })
+            await ctx.close()
+          }
+          await b.close()
+          JS
+          node shot.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nitro-shots
+          path: |
+            shots/*.png
+            /tmp/serve.log
