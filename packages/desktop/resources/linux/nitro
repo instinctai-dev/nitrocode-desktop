@@ -1,0 +1,11 @@
+#!/bin/sh
+# The `nitro` command: the CLI this package installs, under the name the app uses. A wrapper rather than a symlink so
+# it keeps working wherever the package put the app, and it says so plainly if the app is gone.
+for candidate in /opt/*/resources/opencode-cli /usr/lib/*/resources/opencode-cli; do
+  if [ -x "$candidate" ]; then
+    exec "$candidate" "$@"
+  fi
+done
+
+echo "nitro: the Nitro Code CLI is not installed (looked in /opt/*/resources/opencode-cli)" >&2
+exit 127

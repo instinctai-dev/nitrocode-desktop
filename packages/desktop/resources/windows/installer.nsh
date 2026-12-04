@@ -1,3 +1,11 @@
+; The `nitro` command. The app ships the CLI as resources\opencode-cli.exe; a nitro.cmd next to it and the install
+; directory on the user's PATH make `nitro service get password` (and every other CLI command) work in a terminal. The
+; installer is per-user, so only HKCU\Environment is touched, and the uninstaller takes the entry out again.
+!include "StrFunc.nsh"
+!include "WinMessages.nsh"
+${StrFunc} StrContains
+${StrFunc} StrRep
+
 ; electron-builder names a one-click per-user install directory after the package name, which every
 ; channel shares, so OpenCode, OpenCode Beta and OpenCode Dev all installed into one "@opencodedesktop"
 ; directory and each channel's installer and uninstaller replaced or deleted the others' files.
@@ -31,6 +39,49 @@
   nsExec::ExecToLog '"$SYSDIR\icacls.exe" "$INSTDIR" /grant "*S-1-15-2-2:(OI)(CI)(RX)"'
   Pop $0
   !insertmacro leaveSharedInstall
+  !insertmacro addNitroCommand
+!macroend
+
+; Writes nitro.cmd and puts $INSTDIR on the user's PATH once. The app itself never needs this: if the entry is missing,
+; nothing in the app breaks, the hint just is not runnable.
+!macro addNitroCommand
+  FileOpen $0 "$INSTDIR\nitro.cmd" w
+  FileWrite $0 "@echo off$\r$\n"
+  FileWrite $0 '"%~dp0resources\opencode-cli.exe" %*$\r$\n'
+  FileClose $0
+
+  ReadRegStr $1 HKCU "Environment" "Path"
+  ${StrContains} $2 "$INSTDIR" $1
+  ${If} $2 == ""
+    ${If} $1 == ""
+      WriteRegExpandStr HKCU "Environment" "Path" "$INSTDIR"
+    ${Else}
+      WriteRegExpandStr HKCU "Environment" "Path" "$INSTDIR;$1"
+    ${EndIf}
+    SendMessage ${HWND_BROADCAST} ${WM_WININICHANGE} 0 "STR:Environment" /TIMEOUT=5000
+  ${EndIf}
+!macroend
+
+; Takes the entry back out, and only ours.
+!macro removeNitroCommand
+  Delete "$INSTDIR\nitro.cmd"
+
+  ReadRegStr $1 HKCU "Environment" "Path"
+  ${If} $1 != ""
+    ${StrRep} $3 "$1" "$INSTDIR;" ""
+    ${StrRep} $2 "$3" ";$INSTDIR" ""
+    ${If} $2 == "$INSTDIR"
+      StrCpy $2 ""
+    ${EndIf}
+    ${If} $2 != "$1"
+      ${If} $2 == ""
+        DeleteRegValue HKCU "Environment" "Path"
+      ${Else}
+        WriteRegExpandStr HKCU "Environment" "Path" "$2"
+      ${EndIf}
+      SendMessage ${HWND_BROADCAST} ${WM_WININICHANGE} 0 "STR:Environment" /TIMEOUT=5000
+    ${EndIf}
+  ${EndIf}
 !macroend
 
 ; Removes this channel's files from the shared directory, and the directory with the files every
@@ -55,6 +106,7 @@
 
 !macro customUnInstall
   ${IfNot} ${isUpdated}
+    !insertmacro removeNitroCommand
     !insertmacro removeStagedUpdates $INSTDIR
   ${EndIf}
 !macroend

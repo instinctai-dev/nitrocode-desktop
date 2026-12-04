@@ -24,6 +24,11 @@ const legacyDesktopEntryFpm = `${legacyDesktopEntry}=/usr/share/applications/ope
 // fpm only accepts flags before the first src=dest mapping, so keep this first.
 const rpmNoBuildIdLinksFpm = "--rpm-rpmbuild-define=_build_id_links none"
 
+// The `nitro` command on Linux. A wrapper file mapped into /usr/bin, not a maintainer script: fpm packages it like any
+// other file, removes it on uninstall, and it cannot collide with the after-install script electron-builder writes for
+// desktop integration. AppImage has no install step, so it gets no command.
+const nitroCommandFpm = `${path.join(packageDir, "resources", "linux", "nitro")}=/usr/bin/nitro`
+
 const metainfoFpm = (appId: string) =>
   `${path.join(packageDir, "resources", `${appId}.metainfo.xml`)}=/usr/share/metainfo/${appId}.metainfo.xml`
 
@@ -298,8 +303,11 @@ export function getConfig() {
           url: "https://updates.nitro-code.invalid/latest/",
           channel: "latest",
         },
-        deb: { fpm: [metainfoFpm(appId), legacyDesktopEntryFpm] },
-        rpm: { packageName: "nitro-code", fpm: [rpmNoBuildIdLinksFpm, metainfoFpm(appId), legacyDesktopEntryFpm] },
+        deb: { fpm: [nitroCommandFpm, metainfoFpm(appId), legacyDesktopEntryFpm] },
+        rpm: {
+          packageName: "nitro-code",
+          fpm: [rpmNoBuildIdLinksFpm, nitroCommandFpm, metainfoFpm(appId), legacyDesktopEntryFpm],
+        },
       }
     }
   }
