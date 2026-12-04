@@ -1,18 +1,24 @@
-<p align="center">
-  <img src="docs/screenshots/icon.png" width="120" alt="Nitro Code">
+<div align="center">
+
+<img src="assets/hero.svg" alt="Nitro Code, an AI coding agent for your desktop" width="100%"/>
+
+<p>
+  <img alt="platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11%20(built)-e11d2e?style=for-the-badge&logo=windows&logoColor=white">
+  <img alt="version" src="https://img.shields.io/badge/version-2.4.4%20pre--release-b91c1c?style=for-the-badge">
+  <img alt="licence" src="https://img.shields.io/badge/licence-MIT-111111?style=for-the-badge">
+  <img alt="languages" src="https://img.shields.io/badge/UI-Arabic%20%7C%20English-7f1d1d?style=for-the-badge">
 </p>
 
-<h1 align="center">Nitro Code</h1>
-
-<p align="center"><b>An AI coding agent for your desktop, with your own keys, in Arabic or English.</b></p>
-
-<p align="center">
-  <a href="https://github.com/instinctai-dev/nitrocode-desktop/releases/tag/nitro-code-v2.4.4-win-1"><b>Download for Windows</b></a>
+<p>
+  <a href="https://nitro-code.web.app"><b>Website</b></a> &nbsp;|&nbsp;
+  <a href="https://github.com/instinctai-dev/nitrocode-desktop/releases/tag/nitro-code-v2.4.4-win-1"><b>Download for Windows</b></a> &nbsp;|&nbsp;
+  <a href="#what-it-can-do"><b>What it can do</b></a> &nbsp;|&nbsp;
+  <a href="#install-windows-10-or-11-64-bit"><b>Install</b></a>
 </p>
 
-<p align="center">
-  <img src="docs/screenshots/session.png" alt="Nitro Code session screen" width="900">
-</p>
+<img src="docs/screenshots/session.png" alt="Nitro Code session screen" width="900">
+
+</div>
 
 ## What it is
 
@@ -35,7 +41,7 @@ Nitro Code is not autocomplete. You give it a job and it works through the job l
 - **Several accounts per provider.** Add more than one key for the same provider and switch between them by hand from the Accounts menu. There is no automatic rotation.
 - **Drag and drop files.** Drop files anywhere on the window and they attach to the message box. Each attachment has its own remove button.
 - **Skills built in.** On first launch Nitro Code installs 17 ready-made skills: planning, writing plans, systematic debugging, verification before completion, frontend design, web app testing, PDF work, Arabic RTL PDFs, Supabase row level security, shipping workflow, free hosting picker, Cloudflare Pages PWA, secrets safety, signature audit trail, app polish, brainstorming and a skill creator. Skills you edit or delete are never put back.
-- **Red theme and spider mark.** Red send button, the Nitro Code wordmark and the spider-web icon in the window, taskbar and installer.
+- **Red theme and the Nitro Code robot icon.** Red send button, the Nitro Code wordmark and the robot icon for the window, taskbar and installer. The icon is in the source and in new builds; the currently published installer (build 2) was built before the icon change and still shows the older icon.
 - **Light, dark or system theme** from Settings.
 - **Real desktop app.** Windows installer, its own window and taskbar icon, projects and sessions kept on disk.
 
