@@ -49,12 +49,20 @@ jobs:
           "app exe: $($app.FullName)" | Tee-Object -Append out/log.txt
           Save-Icon $app.FullName out/app-exe-icon.png
           if (-not (Get-Process | Where-Object { $_.Path -eq $app.FullName })) { Start-Process $app.FullName }
-          Start-Sleep 50
-          Get-Process | Where-Object { $_.Path -like "*Nitro*" -or $_.Path -like "*opencode*" -or $_.Path -like "*Programs*" } | Select-Object Name,Id,Responding,MainWindowTitle | Format-Table -AutoSize | Out-String | Tee-Object -Append out/log.txt
-          $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
-          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-          $bmp.Save("out/windows-desktop.png")
+          function Shot($n) {
+            $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("out/windows-desktop-$n.png")
+          }
+          foreach ($t in 20,40,60,90,130) {
+            Start-Sleep 20
+            Shot $t
+          }
+          Get-Process | Where-Object { $_.Path -like "*dev.nitro.code*" } | Select-Object Name,Id,Responding,MainWindowTitle | Format-Table -AutoSize | Out-String | Tee-Object -Append out/log.txt
+          netstat -ano | Select-String LISTEN | Out-String | Tee-Object -Append out/log.txt
+          Get-ChildItem "$env:APPDATA" -Recurse -Include *.log -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'nitro|opencode' } | ForEach-Object { "== $($_.FullName)"; Get-Content $_.FullName -Tail 40 } | Out-String | Tee-Object -Append out/log.txt
+          Get-ChildItem "$env:LOCALAPPDATA","$env:USERPROFILE\.local" -Recurse -Include *.log -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'nitro|opencode' } | ForEach-Object { "== $($_.FullName)"; Get-Content $_.FullName -Tail 40 } | Out-String | Tee-Object -Append out/log.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
