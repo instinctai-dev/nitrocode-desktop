@@ -65,6 +65,9 @@ export default function DownloadSection({ locale }: DownloadSectionProps) {
             // only a fallback for when the API itself is unreachable.
             const href = directHref || (release.status === 'none' ? release.fallbackUrl : '');
             const isLatest = Boolean(href);
+            // A platform with no asset in the newest release has no tag and no format to show: say so plainly
+            // instead of printing the release tag next to a "coming soon" button.
+            const hasAsset = Boolean(directHref);
             const releaseTag = release.tag || target.releaseTag;
             const releaseLabel = release.tag
               ? locale === 'ar'
@@ -97,28 +100,36 @@ export default function DownloadSection({ locale }: DownloadSectionProps) {
                     </div>
 
                     {/* Explicit per-platform release tag metadata (unboxed) */}
-                    <div className="text-end font-[family-name:var(--font-mono)] text-xs">
-                      <p
-                        className={
-                          isLatest
-                            ? 'font-semibold text-[#FF4D5E]'
-                            : 'font-medium text-[#D4D4D8]'
-                        }
-                      >
-                        {releaseLabel}
+                    {hasAsset ? (
+                      <div className="text-end font-[family-name:var(--font-mono)] text-xs">
+                        <p
+                          className={
+                            isLatest
+                              ? 'font-semibold text-[#FF4D5E]'
+                              : 'font-medium text-[#D4D4D8]'
+                          }
+                        >
+                          {releaseLabel}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-[#71717A]">
+                          {releaseTag}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="text-end font-[family-name:var(--font-mono)] text-[11px] text-[#71717A]">
+                        {locale === 'ar' ? 'لا يوجد إصدار بعد' : 'No build yet'}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-[#71717A]">
-                        {releaseTag}
-                      </p>
-                    </div>
+                    )}
                   </div>
 
                   <h3 className="mt-5 font-[family-name:var(--font-display)] text-xl font-bold text-white">
                     {target.platform} {target.arch}
                   </h3>
-                  <p className="mt-1 font-[family-name:var(--font-mono)] text-xs text-[#8E8E98]">
-                    {target.fileFormat}
-                  </p>
+                  {hasAsset && (
+                    <p className="mt-1 font-[family-name:var(--font-mono)] text-xs text-[#8E8E98]">
+                      {target.fileFormat}
+                    </p>
+                  )}
 
                   {target.note && (
                     <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-3.5 text-xs leading-relaxed text-amber-200/90">

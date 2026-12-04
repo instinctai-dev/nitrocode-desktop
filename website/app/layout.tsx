@@ -38,7 +38,7 @@ const elMessiri = El_Messiri({
 export const metadata: Metadata = {
   title: 'Nitro Code - AI coding agent',
   description:
-    'Code faster and build smarter with Nitro Code. Free for a limited time with no subscription — Windows now, macOS and Linux coming soon.',
+    'Code faster and build smarter with Nitro Code. Free for a limited time with no subscription — Windows now, Linux packages in beta, macOS coming soon.',
   manifest: '/manifest.webmanifest',
   icons: {
     icon: [
@@ -51,14 +51,14 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Nitro Code - AI coding agent',
     description:
-      'Code faster and build smarter with Nitro Code. Free for a limited time with no subscription — Windows now, macOS and Linux coming soon.',
+      'Code faster and build smarter with Nitro Code. Free for a limited time with no subscription — Windows now, Linux packages in beta, macOS coming soon.',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Nitro Code - AI coding agent',
     description:
-      'Code faster and build smarter with Nitro Code. Free for a limited time with no subscription — Windows now, macOS and Linux coming soon.',
+      'Code faster and build smarter with Nitro Code. Free for a limited time with no subscription — Windows now, Linux packages in beta, macOS coming soon.',
   },
 };
 
