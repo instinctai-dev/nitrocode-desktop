@@ -15,6 +15,7 @@ import {
   type WordmarkState,
 } from "./wordmark-machine"
 import "./wordmark.css"
+import { Logo } from "@opencode/ui/logo"
 
 // Each letter in the 234×42 logo viewBox, with its counter shadow, stem, and bottom-centre pivot.
 const LETTERS = [
@@ -160,7 +161,9 @@ export function NewSessionWordmark(props: {
   sound?: () => boolean
 }) {
   // Read once: the lodger stays mounted after handing over to the pin board, and can be dragged back into the hole.
-  const lodger = selectWordmarkLodger(props.state())
+  // Nitro: no pixel-wordmark easter egg, show the Nitro Code logo instead.
+  const lodger = undefined as ReturnType<typeof selectWordmarkLodger> | undefined
+  void selectWordmarkLodger
   let box!: HTMLDivElement
 
   return (
@@ -177,6 +180,7 @@ export function NewSessionWordmark(props: {
         data-slot="wordmark-box"
         class="relative mx-auto aspect-[234/42] w-4/5"
       >
+        <Logo class="absolute inset-0 h-full w-full" />
         <Show when={lodger}>
           <WordmarkLodger
             box={box}
