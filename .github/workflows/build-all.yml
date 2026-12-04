@@ -119,7 +119,6 @@ jobs:
         env:
           OPENCODE_TARGET: linux-x64
       - name: Verify the nitro command ships in the Linux packages
-        working-directory: packages/desktop
         run: |
           set -euo pipefail
           deb=$(ls dist/desktop/*.deb | head -1)
