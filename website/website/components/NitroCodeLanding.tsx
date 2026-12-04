@@ -5,7 +5,6 @@ import { MotionConfig } from 'motion/react';
 import type { Locale } from '@/lib/nitrocode-data';
 import Navbar from '@/components/Navbar';
 import HeroSection from '@/components/HeroSection';
-import AppPreview from '@/components/AppPreview';
 import TerminalShowcase from '@/components/TerminalShowcase';
 import FeaturesSection from '@/components/FeaturesSection';
 import WorkflowSection from '@/components/WorkflowSection';
@@ -46,10 +45,8 @@ export default function NitroCodeLanding() {
         <main>
           <HeroSection
             locale={locale}
-            onToggleLocale={toggleLocale}
             onGetStarted={() => setModalOpen(true)}
           />
-          <AppPreview locale={locale} />
           <TerminalShowcase locale={locale} />
           <FeaturesSection locale={locale} />
           <WorkflowSection locale={locale} />

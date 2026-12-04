@@ -108,8 +108,9 @@ export const COPY = {
       heading: 'Your whole workflow, in one window',
       sub: 'The Nitro Code desktop app on Windows: sessions, model providers and the agent in one place.',
       windowTag: 'Windows',
-      alt: 'Screenshot of the Nitro Code desktop app on Windows',
-      caption: 'Real screenshot of the Nitro Code desktop app on Windows.',
+      alt: 'Nitro Code desktop app building a demo bakery landing page on Windows',
+      caption:
+        'Real capture of the Nitro Code app building a demo bakery landing page on Windows.',
     },
     terminal: {
       windowTitle: 'Nitro Code',
@@ -278,8 +279,9 @@ Add rate limiting to /api/auth/login and write tests`,
       heading: 'كل سير عملك في نافذة واحدة',
       sub: 'تطبيق Nitro Code على Windows: الجلسات ومزوّدو النماذج والوكيل في مكان واحد.',
       windowTag: 'Windows',
-      alt: 'صورة لتطبيق Nitro Code على Windows',
-      caption: 'صورة حقيقية لتطبيق Nitro Code على Windows.',
+      alt: 'تطبيق Nitro Code وهو يبني صفحة هبوط تجريبية لمخبز على Windows',
+      caption:
+        'صورة حقيقية للتطبيق وهو يبني صفحة هبوط تجريبية لمخبز على Windows.',
     },
     terminal: {
       windowTitle: 'Nitro Code',
