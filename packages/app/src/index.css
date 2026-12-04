@@ -573,3 +573,13 @@
     padding-block: 0;
   }
 }
+
+/* Nitro Code: red send button */
+[data-action="composer-submit"]:not([disabled]):not([aria-disabled="true"]) {
+  background: #e11d2e !important;
+  color: #fff !important;
+  border-color: #e11d2e !important;
+}
+[data-action="composer-submit"]:not([disabled]):not([aria-disabled="true"]):hover {
+  background: #f0293b !important;
+}
