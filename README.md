@@ -18,6 +18,16 @@
 
 Nitro Code is a desktop app where an AI agent reads your project, writes and edits code, runs commands, and works through a task with you. You pick the model and bring your own provider key. Nothing is shipped inside the app and nothing is sent to a Nitro server.
 
+## What it can do
+
+Nitro Code is not autocomplete. You give it a job and it works through the job like an assistant would.
+
+- **Builds whole projects.** Describe what you want ("a landing page for a bakery", "a small API with a login") and the agent creates the folders and files, writes the code and wires it together in your project folder.
+- **Executes tasks, not just suggestions.** It edits your files, runs commands in a terminal (install packages, run tests, start a build) and reads the output to decide the next step.
+- **Plans, then works through the plan.** For bigger jobs it lays out the steps, goes through them one by one, fixes what breaks along the way and tells you what it did when it finishes.
+- **Works while you do something else.** Start a session, leave it running and come back to the result. Sessions and their history are kept on disk, so you can pick a project up again later.
+- **You stay in control.** It can ask your permission before sensitive actions such as running commands, and you decide how much to allow. How far a task gets depends on the model and key you connect, and complex jobs may still need a second pass from you.
+
 ## Features
 
 - **Arabic first, with full right-to-left layout.** The app opens in Arabic by default and switches to English in settings.
