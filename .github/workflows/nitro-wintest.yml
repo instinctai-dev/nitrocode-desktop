@@ -51,6 +51,20 @@ jobs:
           "== resources dir" | Tee-Object -Append out/log.txt
           Get-ChildItem (Join-Path (Split-Path $app.FullName) "resources") -Recurse -Filter *.ico -ErrorAction SilentlyContinue | Select-Object FullName,Length | Format-Table -AutoSize | Out-String -Width 250 | Tee-Object -Append out/log.txt
           Get-ChildItem (Join-Path (Split-Path $app.FullName) "resources\icons") -ErrorAction SilentlyContinue | Select-Object Name,Length | Out-String | Tee-Object -Append out/log.txt
+          "== nitro command on PATH" | Tee-Object -Append out/log.txt
+          $installDir = Split-Path $app.FullName
+          $userPath = (Get-ItemProperty -Path 'HKCU:\Environment' -Name Path -ErrorAction SilentlyContinue).Path
+          "install dir on user PATH: $([bool]($userPath -and $userPath.Contains($installDir)))" | Tee-Object -Append out/log.txt
+          $env:Path = [System.Environment]::GetEnvironmentVariable('Path','User') + ';' + [System.Environment]::GetEnvironmentVariable('Path','Machine')
+          "where nitro: $((where.exe nitro 2>&1 | Out-String).Trim())" | Tee-Object -Append out/log.txt
+          "nitro.cmd exists: $(Test-Path (Join-Path $installDir 'nitro.cmd'))" | Tee-Object -Append out/log.txt
+          "nitro --version: $((& nitro --version 2>&1 | Out-String).Trim())" | Tee-Object -Append out/log.txt
+          # The password itself never goes in the log: only whether the command answered, and how much it said.
+          $pwPath = $env:Path
+          $job = Start-Job -ScriptBlock { param($pp) $env:Path = $pp; (& nitro service get password 2>&1 | Out-String).Trim() } -ArgumentList $pwPath
+          if (Wait-Job $job -Timeout 40) { $pw = (Receive-Job $job).Trim() } else { $pw = ""; "nitro service get password: TIMED OUT" | Tee-Object -Append out/log.txt }
+          Remove-Job $job -Force -ErrorAction SilentlyContinue
+          "nitro service get password: $($pw.Length) chars, empty: $([string]::IsNullOrWhiteSpace($pw))" | Tee-Object -Append out/log.txt
           $cli = Join-Path (Split-Path $app.FullName) "resources\opencode-cli.exe"
           "== CLI direct run: $cli" | Tee-Object -Append out/log.txt
           Get-Process | Where-Object { $_.Path -like '*dev.nitro.code*' } | Stop-Process -Force -ErrorAction SilentlyContinue
