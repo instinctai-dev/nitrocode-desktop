@@ -1,0 +1,37 @@
+name: website-deploy
+
+# Builds website/ (Next.js static export) and deploys it to Firebase Hosting, project nitro-code.
+# Needs the FIREBASE_SERVICE_ACCOUNT repository secret (service account JSON). Without it the deploy step fails.
+on:
+  push:
+    branches: [main]
+    paths: ["website/**", ".github/workflows/website-deploy.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - name: Check build output
+        run: test -f out/index.html && ls out | head -30
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: nitro-code
+          channelId: live
+          entryPoint: website
