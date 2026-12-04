@@ -1,114 +1,67 @@
 <p align="center">
-  <a href="https://opencode.ai">
-    <picture>
-      <source srcset=".github/assets/logo-ornate-dark.svg" media="(prefers-color-scheme: dark)">
-      <source srcset=".github/assets/logo-ornate-light.svg" media="(prefers-color-scheme: light)">
-      <img src=".github/assets/logo-ornate-light.svg" alt="OpenCode logo">
-    </picture>
-  </a>
+  <img src="docs/screenshots/icon.png" width="120" alt="Nitro Code">
 </p>
-<p align="center">The open source AI coding agent.</p>
+
+<h1 align="center">Nitro Code</h1>
+
+<p align="center"><b>An AI coding agent for your desktop, with your own keys, in Arabic or English.</b></p>
+
 <p align="center">
-  <a href="https://opencode.ai/discord"><img alt="Discord" src="https://img.shields.io/discord/1391832426048651334?style=flat-square&label=discord" /></a>
-  <a href="https://www.npmjs.com/package/@opencode/cli"><img alt="npm" src="https://img.shields.io/npm/v/@opencode/cli?style=flat-square" /></a>
-  <a href="https://github.com/anomalyco/opencode/actions/workflows/release.yml"><img alt="Build status" src="https://img.shields.io/github/actions/workflow/status/anomalyco/opencode/release.yml?style=flat-square&branch=dev" /></a>
+  <a href="https://github.com/instinctai-dev/nitrocode-desktop/releases/tag/nitro-code-v2.4.4-win-1"><b>Download for Windows</b></a>
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> |
-  <a href="README.zh.md">简体中文</a> |
-  <a href="README.zht.md">繁體中文</a> |
-  <a href="README.ko.md">한국어</a> |
-  <a href="README.de.md">Deutsch</a> |
-  <a href="README.es.md">Español</a> |
-  <a href="README.fr.md">Français</a> |
-  <a href="README.it.md">Italiano</a> |
-  <a href="README.da.md">Dansk</a> |
-  <a href="README.ja.md">日本語</a> |
-  <a href="README.pl.md">Polski</a> |
-  <a href="README.ru.md">Русский</a> |
-  <a href="README.bs.md">Bosanski</a> |
-  <a href="README.ar.md">العربية</a> |
-  <a href="README.no.md">Norsk</a> |
-  <a href="README.br.md">Português (Brasil)</a> |
-  <a href="README.th.md">ไทย</a> |
-  <a href="README.tr.md">Türkçe</a> |
-  <a href="README.uk.md">Українська</a> |
-  <a href="README.bn.md">বাংলা</a> |
-  <a href="README.gr.md">Ελληνικά</a> |
-  <a href="README.vi.md">Tiếng Việt</a>
+  <img src="docs/screenshots/session.png" alt="Nitro Code session screen" width="900">
 </p>
 
-[![OpenCode Terminal UI](services/site/public/v1/docs/assets/lander/screenshot.png)](https://opencode.ai)
+## What it is
 
----
+Nitro Code is a desktop app where an AI agent reads your project, writes and edits code, runs commands, and works through a task with you. You pick the model and bring your own provider key. Nothing is shipped inside the app and nothing is sent to a Nitro server.
 
-### Installation
+## Features
 
-```bash
-# YOLO
-curl -fsSL https://opencode.ai/v2/install | bash
+- **Arabic first, with full right-to-left layout.** The app opens in Arabic by default and switches to English in settings.
+- **Your own keys.** Add OpenRouter and 75+ other providers (Claude, GPT, Gemini and more) from inside the app. Keys stay on your machine.
+- **Several accounts per provider.** Add more than one key for the same provider and switch between them by hand from the Accounts menu. There is no automatic rotation.
+- **Drag and drop files.** Drop files anywhere on the window and they attach to the message box. Each attachment has its own remove button.
+- **Skills built in.** On first launch Nitro Code installs 17 ready-made skills: planning, writing plans, systematic debugging, verification before completion, frontend design, web app testing, PDF work, Arabic RTL PDFs, Supabase row level security, shipping workflow, free hosting picker, Cloudflare Pages PWA, secrets safety, signature audit trail, app polish, brainstorming and a skill creator. Skills you edit or delete are never put back.
+- **Red theme and spider mark.** Red send button, the Nitro Code wordmark and the spider-web icon in the window, taskbar and installer.
+- **Light, dark or system theme** from Settings.
+- **Real desktop app.** Windows installer, its own window and taskbar icon, projects and sessions kept on disk.
 
-# Package managers
-npm i -g @opencode/cli@latest      # or bun/pnpm/yarn
-brew install anomalyco/tap/opencode-v2 # macOS and Linux (recommended, always up to date)
-brew install opencode              # macOS and Linux (official brew formula, updated less)
-sudo pacman -S opencode            # Arch Linux (Stable)
-paru -S opencode-beta              # Arch Linux (Latest from AUR)
-mise use -g opencode               # Any OS
-nix run github:anomalyco/opencode  # Nix
-```
+## Screenshots
 
-> [!TIP]
-> Remove versions older than 0.1.x before installing.
+| Home | Connect a provider |
+| --- | --- |
+| <img src="docs/screenshots/home.png" width="440"> | <img src="docs/screenshots/providers.png" width="440"> |
 
-### Desktop App (BETA)
+| Enter your key | Several accounts per provider |
+| --- | --- |
+| <img src="docs/screenshots/openrouter-key.png" width="440"> | <img src="docs/screenshots/accounts.png" width="440"> |
 
-OpenCode is also available as a desktop application. Download it from [opencode.ai/download](https://opencode.ai/download).
+| Drop files to attach | Running on Windows (Arabic, right to left) |
+| --- | --- |
+| <img src="docs/screenshots/attachments.png" width="440"> | <img src="docs/screenshots/windows-arabic.png" width="440"> |
 
-| Platform              | Download                           |
-| --------------------- | ---------------------------------- |
-| macOS (Apple Silicon) | `opencode-desktop-mac-arm64.dmg`   |
-| macOS (Intel)         | `opencode-desktop-mac-x64.dmg`     |
-| Windows               | `opencode-desktop-win-x64.exe`     |
-| Linux                 | `.deb`, `.rpm`, or `.AppImage`     |
+## Install (Windows 10 or 11, 64-bit)
 
-```bash
-# macOS (Homebrew)
-brew install --cask opencode-desktop
-```
+1. Open the [latest release](https://github.com/instinctai-dev/nitrocode-desktop/releases/tag/nitro-code-v2.4.4-win-1) and download `nitro-code-win-x64.exe`.
+2. Run it. The installer is not code-signed yet, so Windows SmartScreen may warn on first run. Choose **More info**, then **Run anyway**.
+3. Open **Nitro Code** from the Start menu.
+4. Go to **Settings, Providers**, pick a provider, paste your key. Open a project folder and start a session.
 
-#### Installation Directory
+The release is currently private. You need access to this repository to download it.
 
-The install script installs OpenCode to `$HOME/.opencode/bin`.
+## Good to know
 
-### Agents
+- Windows only for now. The installer is unsigned and automatic updates are not turned on yet, so new versions are installed by hand from the releases page.
+- The app has been installed, launched and rendered on a clean Windows runner, and the same code was exercised in a browser build for the screens above. Sending a prompt to a model needs your own key and depends on that provider.
+- Your keys are used only to talk to the provider you chose.
 
-OpenCode includes two built-in agents you can switch between with the `Tab` key.
+## Build it yourself
 
-- **build** - Default, full-access agent for development work
-- **plan** - Read-only agent for analysis and code exploration
-  - Denies file edits by default
-  - Asks permission before running bash commands
-  - Ideal for exploring unfamiliar codebases or planning changes
+The GitHub Actions workflow `nitro-build` builds the Windows installer (Actions tab, Run workflow). Source lives in `packages/`; Nitro Code specific changes are the brand layer described in [NITRO.md](NITRO.md).
 
-Also included is a **general** subagent for complex searches and multistep tasks.
-This is used internally and can be invoked using `@general` in messages.
+## Credits and licence
 
-Learn more about [agents](https://opencode.ai/docs/agents).
-
-### Documentation
-
-For more info on how to configure OpenCode, [**head over to our docs**](https://opencode.ai/docs).
-
-### Contributing
-
-If you're interested in contributing to OpenCode, please read our [contributing docs](./CONTRIBUTING.md) before submitting a pull request.
-
-### Building on OpenCode
-
-If you are working on a project that's related to OpenCode and is using "opencode" as part of its name, for example "opencode-dashboard" or "opencode-mobile", please add a note to your README to clarify that it is not built by the OpenCode team and is not affiliated with us in any way.
-
----
-
-**Join our community** [Discord](https://discord.gg/opencode) | [X.com](https://x.com/opencode)
+Nitro Code is built on the open-source [OpenCode](https://github.com/anomalyco/opencode) project, released under the MIT licence. The original licence and copyright notice are kept in [LICENSE](LICENSE). The upstream project README is preserved in [docs/UPSTREAM-README.md](docs/UPSTREAM-README.md).
