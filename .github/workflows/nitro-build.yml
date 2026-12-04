@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 env:
-  OPENCODE_CHANNEL: prod
+  OPENCODE_CHANNEL: latest
   OPENCODE_VERSION: 2.4.4
 
 jobs:
