@@ -68,22 +68,36 @@ desktop window frame around them.
 
 ## Install (Windows 10 or 11, 64-bit)
 
-1. Open the [latest release](https://github.com/instinctai-dev/nitrocode-desktop/releases/tag/nitro-code-v2.4.4-win-1) and download `nitro-code-win-x64.exe`.
+1. Open the [latest release](https://github.com/instinctai-dev/nitrocode-desktop/releases) and download `nitro-code-win-x64.exe`.
 2. Run it. The installer is not code-signed yet, so Windows SmartScreen may warn on first run. Choose **More info**, then **Run anyway**.
 3. Open **Nitro Code** from the Start menu.
 4. Go to **Settings, Providers**, pick a provider, paste your key. Open a project folder and start a session.
 
 The source and the releases are public, so the installer downloads without any extra access.
 
+## Install the CLI (Linux, macOS, or a server)
+
+The same app runs from a terminal: the CLI carries the whole interface and serves it as a local site.
+
+```sh
+curl -fsSL https://nitro-code.web.app/install.sh | sh
+nitro serve --hostname 127.0.0.1 --port 4096
+```
+
+Open http://localhost:4096. To use it from a phone or another machine on your network, serve on `0.0.0.0` instead and open this machine's address.
+
+The installer puts `nitro` in `~/.local/bin`, or wherever `NITRO_INSTALL_DIR` points. Linux and macOS only: the binary needs glibc, so Termux and other Android shells are not supported. On Windows, use the installer above; it adds the same `nitro` command to your PATH.
+
 ## Good to know
 
-- Windows only for now. The installer is unsigned and automatic updates are not turned on yet, so new versions are installed by hand from the releases page.
-- The app has been installed, launched and rendered on a clean Windows runner. The screenshots above are real captures of the same UI in its web build, in a live session on the built-in free model. Sending a prompt to a paid provider needs your own key and depends on that provider.
+- Windows is the finished build: the installer is tested end to end, including that it adds and removes the `nitro` command. Linux packages are in beta: they install the app and the command, but they have not been tested on a real desktop yet. macOS has no build yet. Automatic updates are not turned on, so new versions are installed by hand from the releases page.
+- Every build is unsigned: Windows SmartScreen may warn on first run, and macOS needs right-click, Open.
+- The app has been installed, launched and rendered on a clean Windows runner, and the CLI has been started on a clean Linux runner, where it served the interface over HTTP. The screenshots above are real captures of the same UI in its web build, in a live session on the built-in free model. Sending a prompt to a paid provider needs your own key and depends on that provider.
 - Your keys are used only to talk to the provider you chose.
 
 ## Build it yourself
 
-The GitHub Actions workflow `nitro-build` builds the Windows installer (Actions tab, Run workflow). Source lives in `packages/`; Nitro Code specific changes are the brand layer described in [NITRO.md](NITRO.md).
+The GitHub Actions workflows `nitro-build` and `nitro-cli` build the Windows installer and the terminal tarballs (Actions tab, Run workflow). Source lives in `packages/`; Nitro Code specific changes are the brand layer described in [NITRO.md](NITRO.md).
 
 ## Credits and licence
 

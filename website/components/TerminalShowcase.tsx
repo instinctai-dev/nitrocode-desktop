@@ -88,6 +88,13 @@ export default function TerminalShowcase({ locale }: TerminalShowcaseProps) {
   return (
     <section id="terminal" className="py-10 sm:py-14">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mb-5 flex flex-col gap-1.5">
+          <p className="text-xs font-medium tracking-wide text-[#E5192D] sm:text-sm">{t.installLabel}</p>
+          <code className="w-fit max-w-full overflow-x-auto rounded-lg border border-white/12 bg-[#0C0D12] px-3 py-2 font-[family-name:var(--font-mono)] text-xs text-[#E4E4E7] sm:text-sm">
+            {t.installCommand}
+          </code>
+          <p className="text-xs leading-relaxed text-[#A1A1AA] sm:text-sm">{t.installHint}</p>
+        </div>
         <motion.div
           initial={{ opacity: 0, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
