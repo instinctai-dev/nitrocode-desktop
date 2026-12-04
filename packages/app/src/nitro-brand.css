@@ -25,12 +25,13 @@
   pointer-events: none;
 }
 
-/* The selected row in the sidebar list: a red edge, so the current session reads at a glance. */
-[data-slot="navigation-row"][data-selected] {
+/* The selected row in the sidebar list: a red edge on its tab, so the current session reads at a glance. The edge goes
+   on the tab itself, not the row: the tab paints its own fill over the row. */
+[data-slot="navigation-row"][data-selected] [data-titlebar-tab] {
   box-shadow: inset 2px 0 0 var(--nitro-red);
 }
 
-[data-slot="navigation-row"][data-selected]:dir(rtl) {
+[data-slot="navigation-row"][data-selected] [data-titlebar-tab]:dir(rtl) {
   box-shadow: inset -2px 0 0 var(--nitro-red);
 }
 
