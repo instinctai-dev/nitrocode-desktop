@@ -52,7 +52,7 @@ jobs:
           import fs from "node:fs"
           const pw = fs.readFileSync("/tmp/serve.log", "utf8").match(/server password (\S+)/)[1]
           const b = await chromium.launch()
-          for (const [name, vp, scheme] of [["desktop-dark",{width:1280,height:800},"dark"],["desktop-light",{width:1280,height:800},"light"],["mobile-dark",{width:390,height:844},"dark"]]) {
+          for (const [name, vp, scheme] of [["desktop-dark",{width:1280,height:800},"dark"],["mobile-dark",{width:390,height:844},"dark"]]) {
             const ctx = await b.newContext({ viewport: vp, locale: "en-US", colorScheme: scheme })
             const page = await ctx.newPage()
             await page.goto("http://127.0.0.1:4096/", { waitUntil: "networkidle" }).catch(() => {})
@@ -71,6 +71,20 @@ jobs:
             await page.waitForTimeout(6000)
             console.log(name, "after:", (await page.evaluate(() => document.body.innerText)).slice(0, 300).replace(/\n/g, " / "), await page.evaluate(() => document.documentElement.lang + " " + document.documentElement.dir))
             await page.screenshot({ path: `${name}-3-home.png` })
+            const dump = async (tag) => console.log(name, tag, (await page.evaluate(() => (document.querySelector("[role=dialog]") || document.body).innerText)).slice(0, 700).replace(/\n/g, " / "))
+            try {
+              await page.getByText(/75/).first().click({ timeout: 5000 })
+              await page.waitForTimeout(1500)
+              await page.screenshot({ path: `${name}-4-providers.png` })
+              await dump("providers")
+              await page.locator("[role=dialog] input").first().fill("OpenRouter")
+              await page.waitForTimeout(1000)
+              await page.screenshot({ path: `${name}-5-search.png` })
+              await page.locator("[role=dialog]").getByText(/OpenRouter/i).first().click({ timeout: 5000 })
+              await page.waitForTimeout(1500)
+              await page.screenshot({ path: `${name}-6-openrouter.png` })
+              await dump("openrouter")
+            } catch (e) { console.log(name, "provider flow failed", String(e).slice(0, 200)); await page.screenshot({ path: `${name}-9-fail.png` }) }
             await ctx.close()
           }
           await b.close()
