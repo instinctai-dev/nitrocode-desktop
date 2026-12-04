@@ -6,14 +6,14 @@ const appNames: Record<Channel, string> = {
   local: "OpenCode Dev",
   dev: "OpenCode Dev",
   beta: "OpenCode Beta",
-  prod: "OpenCode",
+  prod: "Nitro Code",
 }
 
 const appIDs: Record<Channel, string> = {
   local: "ai.opencode.desktop.dev",
   dev: "ai.opencode.desktop.dev",
   beta: "ai.opencode.desktop.beta",
-  prod: "ai.opencode.desktop",
+  prod: "dev.nitro.code",
 }
 
 // Unpackaged dev runs keep the dev profile directory (`appID`), but use a separate Windows

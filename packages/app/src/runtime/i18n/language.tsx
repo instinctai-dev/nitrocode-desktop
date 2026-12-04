@@ -18,7 +18,6 @@ import en from "@/runtime/i18n/en"
 import { dict } from "@opencode/ui/i18n/en"
 import {
   createDesktopNativeBundle,
-  detectDesktopNativeLocale,
   DESKTOP_NATIVE_ENGLISH,
   DESKTOP_NATIVE_LABELS,
   DESKTOP_NATIVE_LOCALES,
@@ -201,7 +200,8 @@ function detectLocale(): Locale {
   // oxlint-disable-next-line anti-slop/no-runtime-typeof -- probing for a browser global
   if (typeof navigator !== "object") return "en"
 
-  return detectDesktopNativeLocale(navigator.languages?.length ? navigator.languages : [navigator.language])
+  // Nitro Code: Arabic is the default until the user picks another language in Settings.
+  return "ar"
 }
 
 export function normalizeLocale(value: string): Locale {

@@ -1,0 +1,83 @@
+name: nitro-build
+
+# Builds Nitro Code (opencode desktop + brand layer) for Windows x64.
+# Run from the Actions tab ("Run workflow"), or push a tag named nitro-v*.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["nitro-v*"]
+
+permissions:
+  contents: write
+
+env:
+  OPENCODE_CHANNEL: prod
+  OPENCODE_VERSION: 2.4.4
+
+jobs:
+  cli:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+        with:
+          bun-version: 1.4.4
+      - name: Fetch models catalog
+        run: bun packages/core/script/update-models-snapshot.ts .cache/models-catalog/api.json
+      - name: Build CLI (windows-x64)
+        working-directory: packages/cli
+        run: bun run build && rm -rf dist/.bun
+        env:
+          OPENCODE_TARGET: windows-x64
+          BUN_COMPILE_RELEASE: bun-v1.4.4
+          OPENCODE_MODELS_SNAPSHOT: ${{ github.workspace }}/.cache/models-catalog/api.json
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nitro-cli
+          path: packages/cli/dist
+          if-no-files-found: error
+
+  desktop-windows:
+    needs: cli
+    runs-on: windows-2025
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+      - uses: actions/download-artifact@v4
+        with:
+          name: nitro-cli
+          path: packages/cli/dist
+      - name: Build app
+        working-directory: packages/desktop
+        run: bun run build
+        env:
+          OPENCODE_TARGET: windows-x64
+          NODE_OPTIONS: --max-old-space-size=4096
+      - name: Pack unpacked app
+        working-directory: packages/desktop
+        run: bun run pack
+        env:
+          OPENCODE_TARGET: windows-x64
+      - name: Keep unpacked app outside dist (pack wipes dist/desktop)
+        run: cp -r dist/desktop/app "$RUNNER_TEMP/app"
+      - name: Pack installer
+        working-directory: packages/desktop
+        run: bun run pack
+        env:
+          OPENCODE_TARGET: windows-x64
+          OPENCODE_DESKTOP_APP: ${{ runner.temp }}/app
+      - name: List output
+        run: ls -la dist/desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nitro-code-windows-x64
+          path: dist/desktop/*.exe
+          if-no-files-found: error
