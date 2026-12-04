@@ -3,6 +3,10 @@ name: nitro-shot
 # Builds the Linux CLI (which embeds the web UI), runs it headless and takes Arabic/RTL screenshots.
 on:
   workflow_dispatch:
+    inputs:
+      lang:
+        description: UI language (en or ar)
+        default: en
 
 permissions:
   contents: read
@@ -44,6 +48,8 @@ jobs:
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:4096/ -o /tmp/index.html && break; sleep 2; done
           head -c 600 /tmp/index.html; echo; tail -20 /tmp/serve.log
       - name: Screenshots
+        env:
+          SHOT_LANG: ${{ inputs.lang }}
         run: |
           mkdir -p shots && cd shots
           npm init -y >/dev/null && npm i playwright >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
