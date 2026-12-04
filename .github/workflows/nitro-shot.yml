@@ -116,7 +116,8 @@ jobs:
             })
             await step("d-settings", async () => {
               await page.keyboard.press("Escape")
-              await page.getByText("Settings").first().click({ timeout: 4000 })
+              await page.mouse.click(27, 22); await page.waitForTimeout(1500)
+              await page.getByText("Settings", { exact: true }).first().click({ timeout: 4000 })
               await snap("8-settings"); await dump("settings")
               await page.getByText(/^(Providers|Integrations)$/i).first().click({ timeout: 4000 })
               await snap("9-settings-providers"); await dump("settings-providers")
