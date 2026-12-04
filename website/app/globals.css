@@ -1,0 +1,36 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #060608;
+    color: #f4f4f6;
+  }
+
+  body {
+    background-color: #060608;
+    color: #f4f4f6;
+    overflow-x: hidden;
+  }
+}
+
+/* Arabic RTL mode uses El Messiri across display and body text */
+.arabic-messiri {
+  --font-display: var(--font-arabic);
+  --font-sans: var(--font-arabic);
+  font-family: var(--font-arabic), sans-serif;
+}
+
+/* Subtle crimson hairline border glow utility */
+.crimson-frame {
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 24px 64px -16px rgba(229, 25, 45, 0.14);
+}
+
+.crimson-frame-strong {
+  box-shadow:
+    0 0 0 1px rgba(229, 25, 45, 0.35),
+    0 24px 70px -12px rgba(229, 25, 45, 0.24);
+}

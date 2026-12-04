@@ -1,0 +1,6 @@
+{
+  "name": "NitroCode AI",
+  "description": "Autonomous terminal-native AI coding agent. Turn natural-language specs into tested, production-ready software.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
