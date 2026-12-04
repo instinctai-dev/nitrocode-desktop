@@ -26,7 +26,7 @@ jobs:
       matrix:
         include:
           - { id: windows, target: windows-x64-baseline }
-          - { id: linux, target: linux-x64 }
+          - { id: linux, target: linux-x64-baseline }
           - { id: macos, target: darwin-arm64 }
     steps:
       - name: Free disk space
