@@ -59,7 +59,7 @@ function RailRow({
   return (
     <div className="flex items-center justify-between gap-2 py-[3px]">
       <span className="text-[#8A8A96]">{label}</span>
-      <span className={accent ? 'font-medium text-[#FF3B4E]' : 'text-[#D7D7DE]'}>
+      <span className={accent ? 'font-medium text-[#FF6B76]' : 'text-[#D7D7DE]'}>
         {value}
       </span>
     </div>
@@ -218,7 +218,7 @@ export default function AppMock({ locale, className = '' }: AppMockProps) {
                 </p>
 
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-[10px] text-[#6F6F7C]">
-                  <span className="inline-flex items-center gap-1 rounded border border-[#E5192D]/40 bg-[#E5192D]/10 px-1.5 py-0.5 font-medium text-[#FF5A69]">
+                  <span className="inline-flex items-center gap-1 rounded border border-[#E5192D]/40 bg-[#E5192D]/10 px-1.5 py-0.5 font-medium text-[#FF6B76]">
                     <span className="h-1.5 w-1.5 animate-[nitro-pulse_1.6s_ease-in-out_infinite] rounded-full bg-[#E5192D]" />
                     Build
                   </span>
