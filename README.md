@@ -49,17 +49,22 @@ Nitro Code is not autocomplete. You give it a job and it works through the job l
 
 ## Screenshots
 
-| Home | Connect a provider |
-| --- | --- |
-| <img src="docs/screenshots/home.png" width="440"> | <img src="docs/screenshots/providers.png" width="440"> |
+Every image below is a real capture of the app at 2x in a live session, nothing staged and nothing drawn: the built-in
+free model was asked to build a small bakery landing page and wrote `index.html` and `style.css` in a scratch project
+folder. The captures come from the app's web build, which is the same UI the desktop window loads, so there is no
+desktop window frame around them.
 
-| Enter your key | Several accounts per provider |
+| A new session in a real project folder | A prompt typed, ready to send |
 | --- | --- |
-| <img src="docs/screenshots/openrouter-key.png" width="440"> | <img src="docs/screenshots/accounts.png" width="440"> |
+| <img src="docs/screenshots/session-new.png" width="440"> | <img src="docs/screenshots/session-typed.png" width="440"> |
 
-| Drop files to attach | Running on Windows (Arabic, right to left) |
+| The agent's answer, with the files it wrote | The message box at 2x. Send is red; it stays red but muted while the prompt is empty |
 | --- | --- |
-| <img src="docs/screenshots/attachments.png" width="440"> | <img src="docs/screenshots/windows-arabic.png" width="440"> |
+| <img src="docs/screenshots/session-answer.png" width="440"> | <img src="docs/screenshots/composer-send.png" width="440"> |
+
+| Projects and sessions | Arabic, right to left |
+| --- | --- |
+| <img src="docs/screenshots/navigation.png" width="440"> | <img src="docs/screenshots/arabic-rtl.png" width="440"> |
 
 ## Install (Windows 10 or 11, 64-bit)
 
@@ -68,12 +73,12 @@ Nitro Code is not autocomplete. You give it a job and it works through the job l
 3. Open **Nitro Code** from the Start menu.
 4. Go to **Settings, Providers**, pick a provider, paste your key. Open a project folder and start a session.
 
-The release is currently private. You need access to this repository to download it.
+The source and the releases are public, so the installer downloads without any extra access.
 
 ## Good to know
 
 - Windows only for now. The installer is unsigned and automatic updates are not turned on yet, so new versions are installed by hand from the releases page.
-- The app has been installed, launched and rendered on a clean Windows runner, and the same code was exercised in a browser build for the screens above. Sending a prompt to a model needs your own key and depends on that provider.
+- The app has been installed, launched and rendered on a clean Windows runner. The screenshots above are real captures of the same UI in its web build, in a live session on the built-in free model. Sending a prompt to a paid provider needs your own key and depends on that provider.
 - Your keys are used only to talk to the provider you chose.
 
 ## Build it yourself
