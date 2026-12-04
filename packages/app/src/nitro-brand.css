@@ -35,6 +35,16 @@
   box-shadow: inset -2px 0 0 var(--nitro-red);
 }
 
+/* The selected project or server in the home sidebar: same red edge. These rows are not navigation rows, so they need
+   their own rule. */
+[data-home-row][data-selected] {
+  box-shadow: inset 2px 0 0 var(--nitro-red);
+}
+
+[data-home-row][data-selected]:dir(rtl) {
+  box-shadow: inset -2px 0 0 var(--nitro-red);
+}
+
 /* The user's own message: a red edge on the bubble. */
 [data-component="user-message"] [data-slot="user-message-text"] {
   box-shadow: inset 2px 0 0 var(--nitro-red);
