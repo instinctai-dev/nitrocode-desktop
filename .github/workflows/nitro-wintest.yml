@@ -100,6 +100,12 @@ jobs:
           }
           process.exit(0)
           '@ | Set-Content -Path cdp.mjs -Encoding utf8
+          "== files" | Tee-Object -Append out/log.txt
+          Get-ChildItem "$env:USERPROFILE\.local","$env:APPDATA\dev.nitro.code" -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch 'Cache|leveldb|blob_storage|GPUCache|Code Cache|DawnCache|node_modules|cli\\2' } | Select-Object -First 80 FullName,Length | Format-Table -AutoSize | Out-String -Width 250 | Tee-Object -Append out/log.txt
+          $sf = "$env:USERPROFILE\.local\state\opencode\service-prod.json"
+          if (Test-Path $sf) { $j = Get-Content $sf -Raw | ConvertFrom-Json; "service-prod.json keys: $(($j.PSObject.Properties.Name) -join ',')" | Tee-Object -Append out/log.txt; $j.PSObject.Properties | Where-Object { $_.Name -notmatch 'pass|token|secret' } | ForEach-Object { "$($_.Name) = $($_.Value | ConvertTo-Json -Compress)" } | Tee-Object -Append out/log.txt }
+          try { (Invoke-WebRequest http://127.0.0.1:13420/ -UseBasicParsing -TimeoutSec 5).StatusCode | Tee-Object -Append out/log.txt } catch { "13420 http: $($_.Exception.Message)" | Tee-Object -Append out/log.txt }
+          Get-ChildItem "$env:USERPROFILE\.local\share\opencode\log" -File -ErrorAction SilentlyContinue | ForEach-Object { "== $($_.Name)"; Get-Content $_.FullName | Select-Object -Last 60 } | Out-String -Width 400 | Tee-Object -Append out/log.txt
           Get-Content C:\nitro-chromium.log -ErrorAction SilentlyContinue | Select-String -Pattern 'CONSOLE|ERROR|FATAL|GPU|renderer' | Select-Object -First 80 | Out-String | Tee-Object -Append out/log.txt
           Copy-Item C:\nitro-chromium.log out/chromium.log -ErrorAction SilentlyContinue
           foreach ($t in 20,40) {
