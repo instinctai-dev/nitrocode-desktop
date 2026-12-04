@@ -12,6 +12,10 @@ export function icons(channel: string): Plugin {
       "apple-touch-icon.png": "ios/AppIcon-60x60@3x.png",
       "web-app-manifest-192x192.png": "android/mipmap-xxxhdpi/ic_launcher.png",
       "web-app-manifest-512x512.png": "icon.png",
+      "maskable-192.png": "maskable-192.png",
+      "maskable-512.png": "maskable-512.png",
+      "maskable-192.png": "maskable-192.png",
+      "maskable-512.png": "maskable-512.png",
     }).map(([name, source]) => ({
       fileName: `${prefix}/${name}`,
       source: readFileSync(new URL(`../desktop/icons/${selected}/${source}`, import.meta.url)),
