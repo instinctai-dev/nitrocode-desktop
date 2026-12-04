@@ -58,7 +58,7 @@ desktop window frame around them.
 | --- | --- |
 | <img src="docs/screenshots/session-new.png" width="440"> | <img src="docs/screenshots/session-typed.png" width="440"> |
 
-| The agent's answer, with the files it wrote | The message box at 2x. Send is red; it stays red but muted while the prompt is empty |
+| The agent's answer, with the files it wrote | The message box at 2x: the prompt typed, send red and ready |
 | --- | --- |
 | <img src="docs/screenshots/session-answer.png" width="440"> | <img src="docs/screenshots/composer-send.png" width="440"> |
 
