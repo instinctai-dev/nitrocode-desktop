@@ -141,6 +141,9 @@ jobs:
 
   macos:
     needs: cli
+    # Opportunistic: GitHub frequently has no macOS arm64 runner free, and the release ships without it (see
+    # nitro-macos.yml, which attaches the macOS build to a release later).
+    continue-on-error: true
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
@@ -173,7 +176,7 @@ jobs:
 
   release:
     if: ${{ inputs.release }}
-    needs: [windows, linux, macos]
+    needs: [windows, linux]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4
@@ -181,12 +184,12 @@ jobs:
           pattern: nitro-code-*
           path: dist
           merge-multiple: true
-      - name: Verify every platform produced a file
+          if-no-files-found: ignore
+      - name: Verify Windows and Linux produced a file
         run: |
           set -euo pipefail
           ls -la dist
           test -n "$(find dist -maxdepth 1 -name '*.exe' -print -quit)"
-          test -n "$(find dist -maxdepth 1 -name '*.tar' -print -quit)"
           test -n "$(find dist -maxdepth 1 -name '*.AppImage' -print -quit)"
       - uses: softprops/action-gh-release@v2
         with:
@@ -199,4 +202,5 @@ jobs:
             dist/*.AppImage
             dist/*.deb
             dist/*.rpm
-          fail_on_unmatched_files: true
+          # macOS is attached separately when a runner frees up, so a missing .tar here is expected.
+          fail_on_unmatched_files: false

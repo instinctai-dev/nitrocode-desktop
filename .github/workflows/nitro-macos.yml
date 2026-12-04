@@ -1,0 +1,81 @@
+name: nitro-macos
+
+# Builds the macOS app and, when given a release tag, attaches the .tar to that release. The macOS runner is often
+# unavailable, so this runs on its own instead of holding the all-platform release.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to attach the macOS build to (leave empty to only upload an artifact)
+        required: false
+
+permissions:
+  contents: write
+
+env:
+  OPENCODE_CHANNEL: latest
+  OPENCODE_VERSION: 2.4.4
+
+jobs:
+  cli:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+        with:
+          bun-version: 1.4.4
+      - name: Fetch models catalog
+        run: bun packages/core/script/update-models-snapshot.ts .cache/models-catalog/api.json
+      - name: Build CLI (darwin-arm64)
+        working-directory: packages/cli
+        run: bun run build && rm -rf dist/.bun
+        env:
+          OPENCODE_TARGET: darwin-arm64
+          BUN_COMPILE_RELEASE: bun-v1.4.4
+          OPENCODE_MODELS_SNAPSHOT: ${{ github.workspace }}/.cache/models-catalog/api.json
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cli-macos
+          path: packages/cli/dist
+          if-no-files-found: error
+
+  macos:
+    needs: cli
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+      - uses: actions/download-artifact@v4
+        with:
+          name: cli-macos
+          path: packages/cli/dist
+      - name: Build app
+        working-directory: packages/desktop
+        run: bun run build
+        env:
+          OPENCODE_TARGET: darwin-arm64
+          NODE_OPTIONS: --max-old-space-size=4096
+      - name: Pack macOS app
+        working-directory: packages/desktop
+        run: bun run pack
+        env:
+          OPENCODE_TARGET: darwin-arm64
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - run: ls -la dist/desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nitro-code-macos
+          path: dist/desktop/*.tar
+          if-no-files-found: error
+      - name: Attach to the release
+        if: ${{ inputs.tag != '' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          files: dist/desktop/*.tar
+          fail_on_unmatched_files: true
