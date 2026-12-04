@@ -15,7 +15,6 @@ import {
   type WordmarkState,
 } from "./wordmark-machine"
 import "./wordmark.css"
-import { Logo } from "@opencode/ui/logo"
 
 // Each letter in the 234×42 logo viewBox, with its counter shadow, stem, and bottom-centre pivot.
 const LETTERS = [
