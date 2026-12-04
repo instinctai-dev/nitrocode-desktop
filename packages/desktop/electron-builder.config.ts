@@ -287,7 +287,11 @@ export function getConfig() {
         // The DMG volume icon would otherwise use the same actool-generated ICNS.
         dmg: { icon: "resources/icons/icon.icns" },
         // Nitro Code does not self-update from opencode.ai (that would replace it with stock OpenCode).
-        publish: null,
+        publish: {
+          provider: "generic",
+          url: "https://updates.nitro-code.invalid/latest/",
+          channel: "latest",
+        },
         deb: { fpm: [metainfoFpm(appId), legacyDesktopEntryFpm] },
         rpm: { packageName: "nitro-code", fpm: [rpmNoBuildIdLinksFpm, metainfoFpm(appId), legacyDesktopEntryFpm] },
       }
