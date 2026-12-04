@@ -96,10 +96,11 @@ jobs:
           tr '\n' ' ' < /tmp/index.html > /tmp/index.flat
           grep -qi '<title' /tmp/index.flat || { echo "::error::no HTML title from nitro serve"; tail -40 /tmp/serve.log; exit 1; }
           grep -qi 'nitro code' /tmp/index.flat || { echo "::error::served page is not the Nitro Code UI"; tail -40 /tmp/serve.log; exit 1; }
-          grep -q 'assets/' /tmp/index.flat || { echo "::error::served page has no asset tags"; tail -40 /tmp/serve.log; exit 1; }
-          asset=$(grep -o '/assets/[^"]*\.js' /tmp/index.html | head -1)
-          echo "== asset $asset"
-          curl -fsS -o /tmp/asset.js "http://127.0.0.1:4096$asset" && wc -c /tmp/asset.js
+          # Any script or stylesheet the page points at proves the archive is being served, whatever it names them.
+          ref=$(grep -o 'src="[^"]*"\|href="[^"]*\.\(js\|css\)"' /tmp/index.flat | head -1 | sed 's/^[a-z]*="//; s/"$//')
+          echo "== first asset reference: $ref"
+          [ -n "$ref" ] || { echo "::error::served page references no assets"; tail -40 /tmp/serve.log; exit 1; }
+          curl -fsS -o /tmp/asset.out "http://127.0.0.1:4096$ref" && wc -c /tmp/asset.out
           echo "== serve.log"; tail -20 /tmp/serve.log
       - uses: actions/upload-artifact@v4
         if: always()
