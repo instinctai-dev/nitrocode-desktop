@@ -1,0 +1,107 @@
+name: nitro-cli
+
+# Builds the Nitro Code CLI for a terminal (and the tarballs an install script would fetch), then proves on Linux that
+# the binary serves the full UI as a local site: `nitro serve` and curl the page.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to attach the CLI tarballs to (leave empty to only upload artifacts)
+        required: false
+
+permissions:
+  contents: write
+
+env:
+  OPENCODE_CHANNEL: latest
+  OPENCODE_VERSION: 2.4.4
+
+jobs:
+  cli:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { id: linux-x64, target: linux-x64-baseline }
+          - { id: linux-arm64, target: linux-arm64 }
+          - { id: darwin-arm64, target: darwin-arm64 }
+          - { id: windows-x64, target: windows-x64-baseline }
+    steps:
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/local/share/boost && df -h /
+      - uses: actions/checkout@v4
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+        with:
+          bun-version: 1.4.4
+      - name: Fetch models catalog
+        run: bun packages/core/script/update-models-snapshot.ts .cache/models-catalog/api.json
+      - name: Build CLI (${{ matrix.target }})
+        working-directory: packages/cli
+        run: bun run build && rm -rf dist/.bun
+        env:
+          OPENCODE_TARGET: ${{ matrix.target }}
+          BUN_COMPILE_RELEASE: bun-v1.4.4
+          OPENCODE_MODELS_SNAPSHOT: ${{ github.workspace }}/.cache/models-catalog/api.json
+          GH_TOKEN: ${{ github.token }}
+      - name: Package as a nitro command
+        working-directory: packages/cli
+        run: |
+          set -euo pipefail
+          dir="dist/cli-${{ matrix.target }}/bin"
+          ls -la "$dir"
+          if [ "${{ matrix.id }}" = "windows-x64" ]; then
+            mkdir -p pack && cp "$dir/opencode.exe" pack/nitro.exe
+            (cd pack && zip -q "../nitro-cli-${{ matrix.id }}.zip" nitro.exe)
+            ls -la "nitro-cli-${{ matrix.id }}.zip"
+          else
+            mkdir -p pack && cp "$dir/opencode" pack/nitro && chmod +x pack/nitro
+            tar -C pack -czf "nitro-cli-${{ matrix.id }}.tar.gz" nitro
+            ls -la "nitro-cli-${{ matrix.id }}.tar.gz"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nitro-cli-${{ matrix.id }}
+          path: |
+            packages/cli/nitro-cli-${{ matrix.id }}.tar.gz
+            packages/cli/nitro-cli-${{ matrix.id }}.zip
+          if-no-files-found: error
+
+  serve:
+    # Proves the CLI is a local site on its own: no desktop app, no browser automation beyond a curl.
+    needs: cli
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: nitro-cli-linux-x64
+          path: pkg
+      - name: Run nitro serve and fetch the UI
+        run: |
+          set -euo pipefail
+          mkdir -p bin && tar -C bin -xzf pkg/nitro-cli-linux-x64.tar.gz
+          ./bin/nitro --version
+          export HOME=/tmp/home XDG_CONFIG_HOME=/tmp/home/.config
+          mkdir -p "$HOME"
+          (nohup ./bin/nitro serve --hostname 127.0.0.1 --port 4096 > /tmp/serve.log 2>&1 &)
+          for i in $(seq 1 60); do
+            if curl -fsS -o /tmp/index.html http://127.0.0.1:4096/; then break; fi
+            sleep 2
+          done
+          echo "== index.html"; head -c 400 /tmp/index.html; echo
+          grep -qi '<title' /tmp/index.html || { echo "::error::no HTML title from nitro serve"; tail -40 /tmp/serve.log; exit 1; }
+          grep -qi 'nitro code' /tmp/index.html || { echo "::error::served page is not the Nitro Code UI"; tail -40 /tmp/serve.log; exit 1; }
+          asset=$(grep -o '/assets/[^"]*\.js' /tmp/index.html | head -1)
+          echo "== asset $asset"
+          curl -fsS -o /tmp/asset.js "http://127.0.0.1:4096$asset" && wc -c /tmp/asset.js
+          echo "== serve.log"; tail -20 /tmp/serve.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nitro-cli-serve-log
+          path: |
+            /tmp/serve.log
+            /tmp/index.html
