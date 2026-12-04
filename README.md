@@ -16,7 +16,9 @@
   <a href="#install-windows-10-or-11-64-bit"><b>Install</b></a>
 </p>
 
-<img src="docs/screenshots/session.png" alt="Nitro Code session screen" width="900">
+<img src="assets/app-window.svg" alt="Nitro Code working on a demo project: the agent builds a bakery landing page and lists the files it made" width="100%"/>
+
+<sub>Real capture of Nitro Code (Linux web build, built-in free model, demo project). The window frame and glow are drawn around the capture.</sub>
 
 </div>
 
