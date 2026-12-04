@@ -372,6 +372,7 @@ export const dict = {
   "common.loadMore": "تحميل المزيد",
   "common.key.esc": "ESC",
   "sidebar.settings": "الإعدادات",
+  "sidebar.website": "الموقع",
   "sidebar.help": "مساعدة",
   "sidebar.project.recentSessions": "الجلسات الأخيرة",
   "sidebar.project.clearNotifications": "مسح الإشعارات",

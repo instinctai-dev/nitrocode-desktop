@@ -19,6 +19,7 @@ import { Tooltip } from "@opencode/ui/tooltip"
 import type { HomeProjectSelection, LocalProject } from "@/shell/state/layout"
 import { ServerConnection } from "@/runtime/server/registry"
 import { useLanguage } from "@/runtime/i18n/language"
+import { usePlatform } from "@/runtime/platform/platform"
 import { ServerRowMenuView, serverMenuLabels } from "@/servers/registry/row-menu"
 import { ServerHealthIndicator } from "@/servers/registry/row"
 import {
@@ -387,6 +388,9 @@ function HomeProjectsPanel(props: HomeProjectsViewProps) {
   )
 }
 
+/** The official site, opened from the sidebar. */
+const NITRO_WEBSITE = "https://nitro-code.web.app"
+
 export type HomeAutomationsEntry = { open: () => void }
 
 export function HomeUtilityNav(props: {
@@ -397,6 +401,8 @@ export function HomeUtilityNav(props: {
   automations?: HomeAutomationsEntry
   language: ReturnType<typeof useLanguage>
 }) {
+  const platform = usePlatform()
+
   return (
     <div
       class={`${props.class ?? ""} min-w-0 flex-row justify-between gap-1 lg:flex-col lg:justify-start lg:pr-3 [&>button]:w-auto lg:[&>button]:w-full`}
@@ -428,6 +434,15 @@ export function HomeUtilityNav(props: {
       >
         <Icon name="help" />
         <span class={HOME_PROJECT_NAV_LABEL}>{props.language.t("sidebar.help")}</span>
+      </HomeProjectNavButton>
+      <HomeProjectNavButton
+        type="button"
+        data-action="home-website"
+        class="text-v2-text-text-faint [&>[data-slot=icon-svg]]:text-v2-icon-icon-muted"
+        onClick={() => platform.openExternal(NITRO_WEBSITE)}
+      >
+        <Icon name="globe" />
+        <span class={HOME_PROJECT_NAV_LABEL}>{props.language.t("sidebar.website")}</span>
       </HomeProjectNavButton>
     </div>
   )

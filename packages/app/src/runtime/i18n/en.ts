@@ -932,6 +932,7 @@ export const dict = {
   "common.time.daysAgo.short": "{{count}}d ago",
 
   "sidebar.settings": "Settings",
+  "sidebar.website": "Website",
   "sidebar.help": "Help",
   "sidebar.inbox.empty": "Sessions you work on will appear here",
   "sidebar.inbox.section.needsAttention": "Needs attention",
