@@ -128,9 +128,11 @@ jobs:
         run: |
           set -euo pipefail
           ls -l dist
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" \
+          # No checkout in this job, so every gh call names the repository instead of reading it from a work tree.
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" \
+            -R "$GITHUB_REPOSITORY" \
             --prerelease \
             --title "Nitro Code CLI ${OPENCODE_VERSION}" \
             --notes "Nitro Code ${OPENCODE_VERSION} for the terminal. Install: curl -fsSL https://nitro-code.web.app/install.sh | sh"
-          gh release upload "$TAG" dist/*.tar.gz dist/*.zip --clobber
-          gh release view "$TAG" --json tagName,assets --jq '"\(.tagName): " + ([.assets[].name] | join(", "))'
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" dist/*.tar.gz dist/*.zip --clobber
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json tagName,assets --jq '"\(.tagName): " + ([.assets[].name] | join(", "))'
