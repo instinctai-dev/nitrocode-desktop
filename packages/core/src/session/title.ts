@@ -8,6 +8,7 @@ import { Context, Data, DateTime, Effect, Layer, Stream } from "effect"
 import { Database } from "../database/database.js"
 import { Bus } from "../bus.js"
 import { makeLocationNode } from "@opencode/util/effect/app-node"
+import { SessionTitleClean } from "@opencode/util/session-title"
 import { isExactRootFallback } from "@opencode/util/session-title-fallback"
 import { TextBoundary } from "@opencode/util/text-boundary"
 import { aiClient } from "../effect/app-node-platform.js"
@@ -35,14 +36,18 @@ export class Service extends Context.Service<Service, Interface>()("@opencode/Se
 const truncate = (value: string) =>
   value.length <= MAX_LENGTH ? value : `${TextBoundary.head(value, MAX_LENGTH - 3)}...`
 // Framing the input as text to name keeps models from answering or carrying out the request instead.
+// The shape is stated every time because models otherwise answer in English for a message written in Arabic, or
+// repeat the framing back as a label ("Title: ...") that then shows up in the session list.
+const shape =
+  "Keep it 2 to 6 words, in the same language as the message, and name what the conversation is about. No quotes, no trailing period, and no prefix such as Title:."
 const messagePrompt = (text: string, currentTitle?: string) =>
   `Here is the first message of the conversation:\n\n<message>\n${text}\n</message>\n\n${
     currentTitle
-      ? `Current title: ${truncate(currentTitle)}\nReply with only a different title.`
-      : "Reply with only the title."
+      ? `Current title: ${truncate(currentTitle)}\nReply with only a different title. ${shape}`
+      : `Reply with only the title. ${shape}`
   }`
 const conversationPrompt = (text: string, currentTitle: string) =>
-  `Here is the conversation so far:\n\n<conversation>\n${text}\n</conversation>\n\nCurrent title: ${truncate(currentTitle)}\nReply with only a different title.`
+  `Here is the conversation so far:\n\n<conversation>\n${text}\n</conversation>\n\nCurrent title: ${truncate(currentTitle)}\nReply with only a different title. ${shape}`
 export const isUntitled = (session: SessionSchema.Info) =>
   isExactRootFallback({
     title: session.title,
@@ -121,13 +126,13 @@ export const layer = Layer.effect(
       )
       yield* recordUsage
       if (failed) return
-      return chunks
-        .filter((chunk) => !commentary.has(chunk.id))
-        .map((chunk) => chunk.text)
-        .join("")
-        .split("\n")
-        .map((line) => line.trim())
-        .find((line) => line.length > 0)
+      return SessionTitleClean.clean(
+        chunks
+          .filter((chunk) => !commentary.has(chunk.id))
+          .map((chunk) => chunk.text)
+          .join(""),
+        MAX_LENGTH,
+      )
     })
 
     const generate = Effect.fn("SessionTitle.generate")(function* (sessionID: SessionSchema.ID) {
