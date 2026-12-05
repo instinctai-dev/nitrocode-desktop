@@ -1,1 +1,1 @@
-nitro-cli-2.4.6
+nitro-cli-2.4.7
