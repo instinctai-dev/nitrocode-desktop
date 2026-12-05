@@ -12,7 +12,7 @@ permissions:
 
 env:
   OPENCODE_CHANNEL: latest
-  OPENCODE_VERSION: 2.4.4
+  OPENCODE_VERSION: 2.4.5
 
 jobs:
   cli:
