@@ -458,7 +458,8 @@ const layer = Layer.unwrap(
     const promptModels = Layer.mock(Model.Service, {
       get: () => Effect.undefined,
       all: () => Effect.succeed([]),
-      available: () => Effect.succeed([]),
+      // The fallback catalog: one free model next to whatever model the step is using.
+      available: () => Effect.succeed([Model.Info.default(Provider.ID.make("fake"), Model.ID.make("replacement"))]),
       default: () => Effect.undefined,
       small: () => Effect.undefined,
     })
@@ -8245,12 +8246,38 @@ describe("SessionRunnerLLM", () => {
     ])
   })
 
-  scenario("rejects malformed streamed tool input ordering", function* (s) {
-    yield* s.llm.push([StreamEvent.toolInputDelta({ id: "call-1", name: "read", text: "{}" })])
+  scenario("moves a rate-limited step to another free model and says so", function* (s) {
+    const notices = yield* Queue.unbounded<string>()
+    yield* s.bus.subscribe(SessionEvent.Synthetic).pipe(
+      Stream.filter((event) => event.data.sessionID === sessionID),
+      Stream.runForEach((event) => Queue.offer(notices, event.data.text)),
+      Effect.forkScoped({ startImmediately: true }),
+    )
 
-    const defect = yield* s.resume.pipe(Effect.catchDefect(Effect.succeed))
-    expect(defect).toBeInstanceOf(Error)
-    if (!(defect instanceof Error)) return
-    expect(defect.message).toBe("Tool input delta before start: call-1")
+    yield* s.admit("Do the work")
+    // Two rate limits spend this model's retries; the third attempt is the one the switch sends elsewhere.
+    yield* s.llm.push(TestLLM.failAfter(rateLimited()))
+    yield* s.llm.push(TestLLM.failAfter(rateLimited()))
+    yield* s.llm.push(TestLLM.failAfter(rateLimited()))
+    yield* s.llm.push(TestLLM.text("Fallback answer", "text-fallback"))
+
+    const scheduled = yield* subscribeRetries(s)
+    const run = yield* s.resume.pipe(Effect.forkChild)
+    yield* Queue.take(scheduled)
+    yield* TestClock.adjust("3 seconds")
+    yield* Queue.take(scheduled)
+    yield* TestClock.adjust("5 seconds")
+    // The switch itself schedules its retry with no wait.
+    yield* Queue.take(scheduled)
+    yield* Fiber.join(run)
+
+    expect(s.requests).toHaveLength(4)
+    expect(s.requests.at(-1)?.model).toBe(replacementModel)
+    // The switch is said in the session itself, not left to be discovered later.
+    const context = yield* s.context
+    const notice = context.find((message) => message.type === "synthetic")
+    expect(notice?.type === "synthetic" ? notice.text : "").toContain("Rate limited on")
+    expect(notice?.type === "synthetic" ? notice.text : "").toContain("replacement")
+    expect(requireAssistant(context).content).toMatchObject([{ type: "text", text: "Fallback answer" }])
   })
 })

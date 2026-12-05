@@ -1,5 +1,12 @@
 import { describe, expect, test } from "bun:test"
-import { AIError, HttpContext, ProviderInternalError, RateLimitError, TransportError } from "@opencode/ai/effect"
+import {
+  AIError,
+  HttpContext,
+  ProviderInternalError,
+  QuotaExceededError,
+  RateLimitError,
+  TransportError,
+} from "@opencode/ai/effect"
 import { ModelRetry } from "@opencode/core/model-retry"
 import { Agent } from "@opencode/schema/agent"
 import { Model } from "@opencode/schema/model"
@@ -98,9 +105,31 @@ describe("SessionRunnerRetry.policy", () => {
     }),
   )
 
+  it.effect("says which cause moved the step, so the notice can be worded for it", () =>
+    Effect.gen(function* () {
+      const next = Model.Ref.make({ id: Model.ID.make("nemotron-3-ultra"), providerID: Provider.ID.make("openrouter") })
+      const firstMove = (cause: AIError) =>
+        Effect.gen(function* () {
+          const policy = yield* SessionRunnerRetry.policy(SessionSchema.ID.make("ses_retry"), () =>
+            Effect.succeed(next),
+          )
+          for (let i = 0; i < 5; i++) {
+            const decision = yield* policy(input(cause))
+            if (decision.retry && decision.model) return decision.cause
+          }
+          return "no move" as const
+        })
+      const quota = new AIError({ reason: new QuotaExceededError({ message: "out of quota" }) })
+      expect(yield* firstMove(quota)).toBe("quota")
+      expect(yield* firstMove(rateLimited)).toBe("rate-limit")
+    }),
+  )
+
   it.effect("fails instead of switching when no free model is offered", () =>
     Effect.gen(function* () {
-      const policy = yield* SessionRunnerRetry.policy(SessionSchema.ID.make("ses_retry"), () => Effect.succeed(undefined))
+      const policy = yield* SessionRunnerRetry.policy(SessionSchema.ID.make("ses_retry"), () =>
+        Effect.succeed(undefined),
+      )
       expect(yield* decisionsWith(policy, rateLimited, 5)).toEqual([true, true, false, false, false])
     }),
   )

@@ -387,10 +387,12 @@ const layer = Layer.effect(
               const from = `${loaded.model.ref.providerID}/${loaded.model.ref.id}`
               const to = `${outcome.decision.model.providerID}/${outcome.decision.model.id}`
               fallback = outcome.decision.model
-              // Said at the moment it happens, so the switch is visible in the session rather than discovered later.
+              // Said at the moment it happens, so the switch is visible in the session rather than discovered later,
+              // and in the words that match what actually happened.
+              const why = outcome.decision.cause === "quota" ? "Out of quota on" : "Rate limited on"
               yield* bus.publish(SessionEvent.Synthetic, {
                 sessionID,
-                text: `Rate limited on ${from}. Continuing on ${to}, which is free.`,
+                text: `${why} ${from}. Continuing on ${to}, which is free.`,
               })
             }
             yield* retry
