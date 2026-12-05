@@ -9,6 +9,7 @@ import { createEarlyWindow, earlyWindowClosed } from "./windows/early"
 import { rendererAssetsServed } from "./windows/protocol"
 import { registerRendererScheme } from "./windows/scheme"
 import { seedNitroSkills } from "./nitro-skills"
+import { seedNitroMemory } from "./nitro-memory"
 
 // This module stays small on purpose. Electron holds the ready event until the entry module has
 // finished, and the first window should be on screen before the rest of the main process — a few
@@ -24,6 +25,7 @@ if (acquireApplicationLock()) {
   void app.whenReady().then(async () => {
     marks.ready = Date.now()
     seedNitroSkills()
+    seedNitroMemory()
     registerStorageSnapshotHandler()
     createEarlyWindow()
     marks.window = Date.now()
