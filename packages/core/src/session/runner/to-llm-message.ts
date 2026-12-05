@@ -20,6 +20,8 @@ import { SessionRecentText } from "../recent-text.js"
 import type { FileAttachment } from "@opencode/schema/prompt"
 
 const imageMimes = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"])
+// A dropped zip carries no text and no image, so without this the model never learns the file exists.
+const archiveMimes = new Set(["application/zip", "application/x-zip-compressed", "application/x-zip", "multipart/x-zip"])
 
 const media = (file: FileAttachment): MediaPart => ({
   type: "media",
@@ -62,9 +64,18 @@ const directoryAttachment = (file: FileAttachment): TextPart => ({
     .join("\n")}`,
 })
 
+const archiveAttachment = (file: FileAttachment): TextPart => ({
+  type: "text",
+  text: `\n\n${[
+    `Attached file: ${attachmentLocation(file) ?? file.name ?? "archive"}`,
+    "This is a zip archive. Use the unzip tool to list its entries or extract it before reading anything inside it.",
+  ].join("\n")}`,
+})
+
 const attachmentContent = (file: FileAttachment): Array<TextPart | MediaPart> => {
   if (file.mime === "text/plain") return [textAttachment(file)]
   if (file.mime === "application/x-directory") return [directoryAttachment(file)]
+  if (archiveMimes.has(file.mime)) return [archiveAttachment(file)]
   if (imageMimes.has(file.mime) || file.mime === "application/pdf") {
     const location = attachmentLocation(file)
     return [...(location === undefined ? [] : [TextPart.make(`Attached file: ${location}`)]), media(file)]

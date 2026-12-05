@@ -443,6 +443,35 @@ Earlier work
     ])
   })
 
+  test("tells the model a dropped zip archive is there", () => {
+    const archive = path.resolve("/project/delivery.zip")
+    const messages = toLLMMessages(
+      [
+        SessionMessage.User.make({
+          id: id("user-zip"),
+          type: "user",
+          text: "Open this",
+          files: [
+            FileAttachment.make({
+              data: Base64.make(Buffer.from("UEsDBA==").toString("base64")),
+              mime: "application/zip",
+              source: { type: "uri", uri: pathToFileURL(archive).href },
+              name: "delivery.zip",
+            }),
+          ],
+          time: { created },
+        }),
+      ],
+      model,
+    )
+
+    expect(messages).toHaveLength(1)
+    expect(messages[0]?.content.map((part) => (part.type === "text" ? part.text : part.type))).toEqual([
+      "Open this",
+      `\n\nAttached file: ${archive}\nThis is a zip archive. Use the unzip tool to list its entries or extract it before reading anything inside it.`,
+    ])
+  })
+
   test("omits empty prompt text before an attachment", () => {
     const directory = path.resolve("/project/src")
     const messages = toLLMMessages(
