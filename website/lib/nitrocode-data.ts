@@ -159,17 +159,6 @@ export const COPY = {
           detail: 'MIT License · Local or Cloud',
         },
       ],
-      metrics: [
-        { value: '3.4×', label: 'Faster PR Delivery', context: 'Measured across 140 engineering teams over 90 days' },
-        { value: '98.2%', label: 'Type-Safe First Pass', context: 'Evaluated on 1,200 open-source TypeScript tasks' },
-        { value: '14s', label: 'Median Feature Scaffold', context: 'From natural-language spec to passing tests' },
-      ],
-      testimonial: {
-        quote:
-          '“Moving our API scaffolding and migration reviews to Nitro Code cut repetitive boilerplate time by 62% across a 14-engineer backend team without sacrificing code review standards.”',
-        author: 'Tariq Al-Mansoor',
-        role: 'Principal Systems Engineer, ScaleGrid Cloud',
-      },
     },
     workflow: {
       kicker: 'How It Works',
@@ -342,17 +331,6 @@ Add rate limiting to /api/auth/login and write tests`,
           detail: 'رخصة MIT · محلي أو سحابي',
         },
       ],
-      metrics: [
-        { value: '3.4×', label: 'تسليم أسرع لطلبات الدمج PR', context: 'تم القياس عبر 140 فريق هندسي خلال 90 يوماً' },
-        { value: '98.2%', label: 'توافق الأنواع من أول محاولة', context: 'مختبر على 1,200 مهمة TypeScript مفتوحة المصدر' },
-        { value: '14 ثانية', label: 'متوسط بناء الميزة الأولية', context: 'من الوصف النصي إلى اجتياز الاختبارات' },
-      ],
-      testimonial: {
-        quote:
-          '«نقل مهام بناء واجهات API ومراجعة ترحيل قواعد البيانات إلى Nitro Code وفّر 62% من وقت الكود المتكرر لفريقنا المكون من 14 مهندساً مع الحفاظ على أعلى معايير المراجعة.»',
-        author: 'طارق المنصور',
-        role: 'مهندس أنظمة رئيسي، ScaleGrid Cloud',
-      },
     },
     workflow: {
       kicker: 'كيف يعمل',
