@@ -15,7 +15,7 @@ permissions:
 
 env:
   OPENCODE_CHANNEL: latest
-  OPENCODE_VERSION: 2.4.5
+  OPENCODE_VERSION: 2.4.6
 
 jobs:
   cli:

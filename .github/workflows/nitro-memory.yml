@@ -30,6 +30,9 @@ jobs:
       - name: Unit test the memory instruction source
         working-directory: packages/core
         run: bun test test/memory-instructions.test.ts 2>&1 | tail -20
+      - name: Test the desktop seeding
+        working-directory: packages/desktop
+        run: bun test test/nitro-memory.test.ts 2>&1 | tail -20
       - name: Build CLI (linux-x64)
         working-directory: packages/cli
         run: bun run build && rm -rf dist/.bun
