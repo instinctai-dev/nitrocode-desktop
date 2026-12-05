@@ -1675,8 +1675,6 @@ function ComposerEditorTouchBar(props: { controller: ComposerEditorModel; docked
     return queue.alternate()
   })
 
-  let sent = Number.NEGATIVE_INFINITY
-
   return (
     <div
       data-slot="composer-touch-bar"
@@ -1747,10 +1745,7 @@ function ComposerEditorTouchBar(props: { controller: ComposerEditorModel; docked
             variant="neutral"
             class="h-11 rounded-xl px-4 text-[15px] leading-5"
             onMouseDown={keep}
-            onClick={(event: MouseEvent) => {
-              sent = event.timeStamp
-              props.controller.submit({ alternate: true })
-            }}
+            onClick={() => props.controller.submit({ alternate: true })}
           >
             {delivery === "steer" ? i18n.t("ui.promptInput.steer") : i18n.t("ui.promptInput.queue")}
           </Button>
