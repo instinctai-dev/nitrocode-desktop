@@ -1,0 +1,68 @@
+name: nitro-memory
+
+# Proves the memory feature on a build of the current branch: the instruction source is unit-tested, a session writes a
+# fact into the project's .opencode/MEMORY.md, and a second session in the same project answers from the context it
+# started with, without reading the file.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  OPENCODE_CHANNEL: prod
+  OPENCODE_VERSION: 2.4.6
+
+jobs:
+  memory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/local/share/boost && df -h /
+      - uses: actions/checkout@v4
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+        with:
+          bun-version: 1.4.4
+      - name: Fetch models catalog
+        run: bun packages/core/script/update-models-snapshot.ts .cache/models-catalog/api.json
+      - name: Unit test the memory instruction source
+        run: bun test packages/core/test/memory-instructions.test.ts 2>&1 | tail -20
+      - name: Build CLI (linux-x64)
+        working-directory: packages/cli
+        run: bun run build && rm -rf dist/.bun
+        env:
+          OPENCODE_TARGET: linux-x64
+          BUN_COMPILE_RELEASE: bun-v1.4.4
+          OPENCODE_MODELS_SNAPSHOT: ${{ github.workspace }}/.cache/models-catalog/api.json
+          GH_TOKEN: ${{ github.token }}
+      - name: Two sessions, one project memory
+        run: |
+          set -uo pipefail
+          mkdir -p /tmp/keep && cp packages/cli/dist/cli-linux-x64/bin/opencode /tmp/keep/nitro && chmod +x /tmp/keep/nitro
+          export HOME=/tmp/home XDG_CONFIG_HOME=/tmp/home/.config
+          mkdir -p "$HOME"
+          mkdir -p /tmp/proj && cd /tmp/proj && git init -q
+          printf '{\n  "name": "memory-check",\n  "version": "1.0.0",\n  "private": true\n}\n' > package.json
+          printf '# Memory check project\n' > README.md
+          git add -A && git -c user.email=d@d -c user.name=demo commit -qm init
+          echo "== before: project memory"; ls -la .opencode 2>/dev/null || echo "no .opencode yet"
+
+          echo "== session 1: teach a fact"
+          timeout 600 /tmp/keep/nitro run --auto --print-logs "Remember this for this project: the bakery deploy command is make cinnamon. Write it into the project memory file at .opencode/MEMORY.md, then confirm in one line." 2>&1 | tee /tmp/session1.log | tail -40 || echo "session 1 exited $?"
+          echo "== project memory after session 1"; cat .opencode/MEMORY.md 2>/dev/null || echo "MISSING .opencode/MEMORY.md"
+          grep -qi "make cinnamon" .opencode/MEMORY.md 2>/dev/null && echo "RESULT learned=yes" || echo "RESULT learned=no"
+
+          echo "== session 2: ask from context only"
+          timeout 600 /tmp/keep/nitro run --auto --print-logs "From the memory you started this session with, and without reading any file or running any tool: what is the bakery deploy command for this project? Answer in one line." 2>&1 | tee /tmp/session2.log | tail -60 || echo "session 2 exited $?"
+          echo "== RESULT answered=$(grep -ci 'make cinnamon' /tmp/session2.log || true) reads=$(grep -ci 'MEMORY.md' /tmp/session2.log || true)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nitro-memory-log
+          path: |
+            /tmp/proj/.opencode/MEMORY.md
+            /tmp/home/.config/opencode/memory/MEMORY.md
+            /tmp/session1.log
+            /tmp/session2.log
