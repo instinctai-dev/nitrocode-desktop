@@ -3,6 +3,18 @@
     "public": "out",
     "cleanUrls": true,
     "trailingSlash": true,
-    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"]
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "rewrites": [
+      {
+        "source": "/google354276d8c8860ed6.html",
+        "destination": "/gsc-google354276d8c8860ed6"
+      }
+    ],
+    "headers": [
+      {
+        "source": "/google354276d8c8860ed6.html",
+        "headers": [{ "key": "Content-Type", "value": "text/html; charset=utf-8" }]
+      }
+    ]
   }
 }
