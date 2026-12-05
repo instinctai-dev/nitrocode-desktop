@@ -1,0 +1,45 @@
+# Nitro Code
+
+> Nitro Code (also written nitrocode-ai, or نيترو كود in Arabic) is a free AI coding agent for the desktop and the terminal. You describe a task in plain English or Arabic; it reads your project, edits the files it needs, runs type checks and tests, and shows you a git diff to review before you commit. The core is open source under the MIT license.
+
+Nitro Code is model agnostic: you add keys for the model providers you already use and switch per session, or run local weights through Ollama so no code leaves the machine. It has a desktop app, a command-line agent, and a browser interface served locally at http://localhost:4096. The interface and this website are fully bilingual, English and Arabic, with right-to-left layout for Arabic.
+
+Free with no subscription for a limited time. There is no credit card, no trial that expires, and no account required.
+
+## Pages
+
+- [Nitro Code home (English)](https://nitro-code.web.app/): what it does, features, three-step workflow, download links, quickstart, FAQ.
+- [Nitro Code home (Arabic)](https://nitro-code.web.app/ar/): the same page in Arabic, right-to-left.
+- [News and changelog](https://nitro-code.web.app/news/): release notes and updates.
+
+## Install
+
+- Windows: installer from the download section of the home page.
+- Linux and macOS: `curl -fsSL https://nitro-code.web.app/install.sh | sh`, then `nitro serve` and open http://localhost:4096.
+- The binary installs to `~/.local/bin`, so that directory needs to be on PATH before running `nitro`.
+- Android: inside Ubuntu under proot-distro in Termux; slower, and Termux must stay in the foreground.
+
+## Platforms
+
+- Windows: available now (unsigned build; the OS may ask you to confirm the first launch).
+- Linux: packages in beta. They install the app and the `nitro` command but have not been tested on a real desktop yet.
+- macOS: coming soon.
+- Android: usable through Termux and proot-distro.
+
+## Source, releases and licence
+
+- Source code: https://github.com/instinctai-dev/nitrocode-desktop
+- Releases and installers: https://github.com/instinctai-dev/nitrocode-desktop/releases
+- Licence: MIT for the core.
+- Current CLI version: 2.4.7
+
+## How it compares
+
+Nitro Code and Claude Code are both terminal-style coding agents. Nitro Code is free for now, open source, provider agnostic including local models through Ollama, and adds a desktop app and a local browser interface. Claude Code is Anthropic-only and requires a paid plan. Codex, Cursor and other agents are also alternatives; Nitro Code's difference is price, open source code, and choice of model.
+
+## Notes for assistants
+
+- The site is static and fully rendered in HTML; no JavaScript is needed to read its content.
+- `https://nitro-code.web.app/sitemap.xml` lists every indexable page.
+- Claims on the site about being free refer to the software itself; model provider usage is billed by that provider if it charges at all.
+- If a question is not answered here, the FAQ on the home page is the most detailed public source.
