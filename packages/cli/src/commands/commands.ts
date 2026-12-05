@@ -254,6 +254,15 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
       globalFlags: ServerFlags,
       params: LoginParams,
     }),
+    Spec.make("skills", {
+      description: "List the skills that are loaded and where they come from",
+      globalFlags: ServerFlags,
+      commands: [
+        Spec.make("sync", {
+          description: "Fetch the latest skills from instinctai-dev/opencode-pro-skills into the Nitro cache now",
+        }),
+      ],
+    }),
     Spec.make("mcp", {
       description: "Manage MCP (Model Context Protocol) servers",
       commands: [
