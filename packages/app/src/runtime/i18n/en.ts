@@ -1,6 +1,24 @@
 import { DESKTOP_NATIVE_ENGLISH } from "./desktop-native"
 
 export const dict = {
+  "editor.back": "Back to chat",
+  "editor.open": "Open editor",
+  "editor.files": "Files",
+  "editor.refresh": "Refresh files",
+  "editor.close": "Close",
+  "editor.empty": "Pick a file from the tree to read its source.",
+  "editor.lines": "{{count}} lines",
+  "editor.missing": "This file no longer exists.",
+  "editor.binary": "This is a binary file, so there is no text to show.",
+  "editor.loading": "Loading…",
+  "editor.preview": "Preview",
+  "editor.reload": "Reload preview",
+  "editor.address": "Preview address",
+  "editor.openExternal": "Open in a new window",
+  "editor.scan": "Find servers",
+  "editor.scanning": "Looking…",
+  "editor.noServer":
+    "No dev server found. Start your app (for example with its dev script), then press Find servers or type its address above.",
   "experiment.voiceCalls": "Voice calls",
   "automations.title": "Automations",
   "automations.new": "New automation",

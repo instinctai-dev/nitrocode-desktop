@@ -1,4 +1,5 @@
 import { Show } from "solid-js"
+import { useNavigate, useParams } from "@solidjs/router"
 import { Icon } from "@opencode/ui/icon"
 import { IconButton } from "@opencode/ui/icon-button"
 import { Keybind } from "@opencode/ui/keybind"
@@ -6,6 +7,7 @@ import { Tooltip } from "@opencode/ui/tooltip"
 import { useCommand } from "@/shell/commands/command"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useSessionLayout } from "@/session/session-layout"
+import { useWorkspaceLocation } from "@/workspaces/location"
 
 /** The review toggle's pane fill, scaled from the panel's edge to `open` of its width. */
 export const reviewGlyphFill = (open: number) => `matrix(${open} 0 0 1 ${2.917 * (1 - open)} 0)`
@@ -16,16 +18,51 @@ export function SessionReviewToggle(props: { onToggle: () => void; glyph?: (fill
   const { view } = useSessionLayout()
 
   return (
-    <SessionHeaderActions
-      state={{
-        reviewLabel: language.t("command.review.toggle"),
-        reviewKeybind: command.keybindParts("review.toggle"),
-        reviewVisible: true,
-        reviewOpened: view().side.opened(),
-        onReviewToggle: props.onToggle,
-        reviewGlyph: props.glyph,
-      }}
-    />
+    <div class="flex items-center gap-2">
+      <EditorButton />
+      <SessionHeaderActions
+        state={{
+          reviewLabel: language.t("command.review.toggle"),
+          reviewKeybind: command.keybindParts("review.toggle"),
+          reviewVisible: true,
+          reviewOpened: view().side.opened(),
+          onReviewToggle: props.onToggle,
+          reviewGlyph: props.glyph,
+        }}
+      />
+    </div>
+  )
+}
+
+/** Opens the project's editor screen: file tree, source code and live preview. */
+export function EditorButton() {
+  const navigate = useNavigate()
+  const params = useParams<{ serverKey?: string; id?: string }>()
+  const location = useWorkspaceLocation()
+  const language = useLanguage()
+
+  return (
+    <Show when={params.serverKey && params.id ? params.serverKey : undefined}>
+      {(serverKey) => (
+        <Tooltip class="shrink-0" placement="bottom" value={language.t("editor.open")}>
+          <IconButton
+            type="button"
+            variant="ghost-muted"
+            size="large"
+            class="shrink-0"
+            data-action="open-editor"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() =>
+              navigate(
+                `/server/${serverKey()}/session/${params.id}/editor?dir=${encodeURIComponent(location().directory)}`,
+              )
+            }
+            aria-label={language.t("editor.open")}
+            icon={<Icon name="code-lines" />}
+          />
+        </Tooltip>
+      )}
+    </Show>
   )
 }
 
