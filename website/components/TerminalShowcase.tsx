@@ -94,6 +94,7 @@ export default function TerminalShowcase({ locale }: TerminalShowcaseProps) {
             {t.installCommand}
           </code>
           <p className="text-xs leading-relaxed text-[#A1A1AA] sm:text-sm">{t.installHint}</p>
+          <p className="text-xs leading-relaxed text-[#71717A] sm:text-sm">{t.termuxHint}</p>
         </div>
         <motion.div
           initial={{ opacity: 0, y: 18 }}

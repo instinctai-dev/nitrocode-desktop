@@ -122,6 +122,8 @@ export const COPY = {
       installLabel: 'Install it in a terminal',
       installCommand: 'curl -fsSL https://nitro-code.web.app/install.sh | sh',
       installHint: 'Linux and macOS, then run nitro serve and open http://localhost:4096. Windows uses the installer above.',
+      termuxHint:
+        'Android: it runs inside Ubuntu under proot-distro, not natively. In Termux run pkg install proot-distro, proot-distro install ubuntu, proot-distro login ubuntu, then this same install line inside Ubuntu. It is slower there and the Termux session has to stay open.',
       previewHeader: 'Example preview (demo data)',
       filesModified: 'files updated',
     },
@@ -212,7 +214,9 @@ export const COPY = {
           id: 'install',
           label: '1. Install',
           code: `# Desktop: download your platform build from the section above.
-# CLI install is coming soon.`,
+# Terminal, on Linux or macOS:
+curl -fsSL https://nitro-code.web.app/install.sh | sh
+# Android: the same line inside Ubuntu under proot-distro (see the README).`,
         },
         {
           id: 'config',
@@ -295,6 +299,8 @@ Add rate limiting to /api/auth/login and write tests`,
       installLabel: 'ثبّته من الطرفية',
       installCommand: 'curl -fsSL https://nitro-code.web.app/install.sh | sh',
       installHint: 'لينكس وmacOS، ثم شغّل nitro serve وافتح http://localhost:4096. على Windows استخدم المثبّت بالأعلى.',
+      termuxHint:
+        'أندرويد: يعمل داخل Ubuntu عبر proot-distro وليس بشكل أصلي. في Termux شغّل pkg install proot-distro ثم proot-distro install ubuntu ثم proot-distro login ubuntu، وبعدها أمر التثبيت نفسه داخل Ubuntu. أبطأ، ويجب إبقاء جلسة Termux مفتوحة.',
       previewHeader: 'معاينة توضيحية (بيانات تجريبية)',
       filesModified: 'ملفات معدلة',
     },
@@ -385,7 +391,9 @@ Add rate limiting to /api/auth/login and write tests`,
           id: 'install',
           label: '1. التثبيت',
           code: `# سطح المكتب: حمّل نسخة نظامك من القسم أعلاه.
-# تثبيت الـCLI قريبًا.`,
+# الطرفية على لينكس أو macOS:
+curl -fsSL https://nitro-code.web.app/install.sh | sh
+# أندرويد: الأمر نفسه داخل Ubuntu عبر proot-distro (انظر README).`,
         },
         {
           id: 'config',

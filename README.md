@@ -86,11 +86,26 @@ nitro serve --hostname 127.0.0.1 --port 4096
 
 Open http://localhost:4096. To use it from a phone or another machine on your network, serve on `0.0.0.0` instead and open this machine's address.
 
-The installer puts `nitro` in `~/.local/bin`, or wherever `NITRO_INSTALL_DIR` points. Linux and macOS only: the binary needs glibc, so Termux and other Android shells are not supported. On Windows, use the installer above; it adds the same `nitro` command to your PATH.
+The installer puts `nitro` in `~/.local/bin`, or wherever `NITRO_INSTALL_DIR` points. Linux and macOS only, because the binary needs glibc: the Termux shell itself cannot run it, but Ubuntu under proot-distro can (below). On Windows, use the installer above; it adds the same `nitro` command to your PATH.
+
+## Run it on a phone (Termux)
+
+The CLI runs on Android inside Ubuntu under proot-distro, not natively. These are the steps that worked on the author's own phone:
+
+```sh
+pkg install proot-distro
+proot-distro install ubuntu
+proot-distro login ubuntu
+apt update && apt install -y curl
+curl -fsSL https://nitro-code.web.app/install.sh | sh
+nitro serve --hostname 0.0.0.0 --port 4096
+```
+
+Then open http://localhost:4096 in the phone's browser. It runs under proot, so it is slower than on a computer, and the Termux session has to stay open while you use it. It has been tried on one Android phone so far: a working path, not a supported platform.
 
 ## Good to know
 
-- Windows is the finished build: the installer is tested end to end, including that it adds and removes the `nitro` command. Linux packages are in beta: they install the app and the command, but they have not been tested on a real desktop yet. macOS has no build yet. Automatic updates are not turned on, so new versions are installed by hand from the releases page.
+- Windows is the finished build: the installer is tested end to end, including that it adds and removes the `nitro` command. Linux packages are in beta: they install the app and the command, but they have not been tested on a real desktop yet. macOS is coming soon. Automatic updates are not turned on, so new versions are installed by hand from the releases page.
 - Every build is unsigned: Windows SmartScreen may warn on first run, and macOS needs right-click, Open.
 - The app has been installed, launched and rendered on a clean Windows runner, and the CLI has been started on a clean Linux runner, where it served the interface over HTTP. The screenshots above are real captures of the same UI in its web build, in a live session on the built-in free model. Sending a prompt to a paid provider needs your own key and depends on that provider.
 - Your keys are used only to talk to the provider you chose.

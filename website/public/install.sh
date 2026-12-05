@@ -36,9 +36,27 @@ case "$machine" in
   *) die "unsupported architecture: $machine" ;;
 esac
 
-# The binary is built for glibc Linux and macOS. Android (Termux) is not glibc, so refuse rather than half-work.
-if [ "$os_name" = "linux" ] && [ -n "${TERMUX_VERSION:-}" ]; then
-  die "Termux and other Android shells are not supported: the nitro binary needs glibc. Run 'nitro serve' on a computer and open that address from the phone instead."
+# The binary is built for glibc Linux and macOS. Android is not glibc, so it cannot run in the Termux shell itself,
+# but it does run inside Ubuntu under proot-distro. Point at that path instead of half-installing.
+is_termux=no
+if [ -n "${TERMUX_VERSION:-}" ]; then is_termux=yes; fi
+case "${PREFIX:-}" in
+  *com.termux*) is_termux=yes ;;
+esac
+if [ "$os_name" = "linux" ] && [ "$is_termux" = "yes" ]; then
+  say "Termux cannot run the nitro binary directly: Android is not glibc."
+  say ""
+  say "It does run inside Ubuntu under proot-distro. In Termux:"
+  say "  pkg install proot-distro"
+  say "  proot-distro install ubuntu"
+  say "  proot-distro login ubuntu"
+  say "  apt update && apt install -y curl"
+  say "  curl -fsSL https://nitro-code.web.app/install.sh | sh"
+  say "  nitro serve --hostname 0.0.0.0 --port 4096"
+  say ""
+  say "Then open http://localhost:4096 in the phone's browser."
+  say "Full steps: https://github.com/instinctai-dev/nitrocode-desktop#run-it-on-a-phone-termux"
+  exit 1
 fi
 
 if [ -n "${NITRO_VERSION:-}" ]; then
