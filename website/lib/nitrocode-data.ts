@@ -123,7 +123,7 @@ export const COPY = {
       installCommand: 'curl -fsSL https://nitro-code.web.app/install.sh | sh',
       installHint: 'Linux and macOS, then run nitro serve and open http://localhost:4096. Windows uses the installer above.',
       termuxHint:
-        'Android: it runs inside Ubuntu under proot-distro, not natively. In Termux run pkg install proot-distro, proot-distro install ubuntu, proot-distro login ubuntu, then this same install line inside Ubuntu. It is slower there and the Termux session has to stay open.',
+        'Android: it runs inside Ubuntu under proot-distro, not natively. In Termux run pkg install proot-distro, then proot-distro install ubuntu (several minutes, no output), then proot-distro login ubuntu. Inside Ubuntu run export TERMUX_VERSION= PREFIX=/usr, then this same install line. The command lands in ~/.local/bin, so export PATH="$HOME/.local/bin:$PATH" before nitro serve. It is slower there, and Termux has to stay in the foreground: Android kills the proot when you leave the app.',
       previewHeader: 'Example preview (demo data)',
       filesModified: 'files updated',
     },
@@ -216,7 +216,13 @@ export const COPY = {
           code: `# Desktop: download your platform build from the section above.
 # Terminal, on Linux or macOS:
 curl -fsSL https://nitro-code.web.app/install.sh | sh
-# Android: the same line inside Ubuntu under proot-distro (see the README).`,
+# Android: inside Ubuntu under proot-distro, after
+#   proot-distro login ubuntu
+# run
+#   export TERMUX_VERSION= PREFIX=/usr
+# then this same line, then
+#   export PATH="$HOME/.local/bin:$PATH"
+# before nitro serve (full steps in the README).`,
         },
         {
           id: 'config',
@@ -300,7 +306,7 @@ Add rate limiting to /api/auth/login and write tests`,
       installCommand: 'curl -fsSL https://nitro-code.web.app/install.sh | sh',
       installHint: 'لينكس وmacOS، ثم شغّل nitro serve وافتح http://localhost:4096. على Windows استخدم المثبّت بالأعلى.',
       termuxHint:
-        'أندرويد: يعمل داخل Ubuntu عبر proot-distro وليس بشكل أصلي. في Termux شغّل pkg install proot-distro ثم proot-distro install ubuntu ثم proot-distro login ubuntu، وبعدها أمر التثبيت نفسه داخل Ubuntu. أبطأ، ويجب إبقاء جلسة Termux مفتوحة.',
+        'أندرويد: يعمل داخل Ubuntu عبر proot-distro وليس بشكل أصلي. في Termux شغّل pkg install proot-distro ثم proot-distro install ubuntu (يستغرق دقائق بلا أي إخراج) ثم proot-distro login ubuntu. وداخل Ubuntu شغّل export TERMUX_VERSION= PREFIX=/usr ثم أمر التثبيت نفسه. يُثبَّت الأمر في ~/.local/bin، فشغّل export PATH="$HOME/.local/bin:$PATH" قبل nitro serve. أبطأ هناك، ويجب إبقاء Termux في المقدمة لأن أندرويد يقتل proot عند الخروج من التطبيق.',
       previewHeader: 'معاينة توضيحية (بيانات تجريبية)',
       filesModified: 'ملفات معدلة',
     },
@@ -393,7 +399,13 @@ Add rate limiting to /api/auth/login and write tests`,
           code: `# سطح المكتب: حمّل نسخة نظامك من القسم أعلاه.
 # الطرفية على لينكس أو macOS:
 curl -fsSL https://nitro-code.web.app/install.sh | sh
-# أندرويد: الأمر نفسه داخل Ubuntu عبر proot-distro (انظر README).`,
+# أندرويد: داخل Ubuntu عبر proot-distro، وبعد
+#   proot-distro login ubuntu
+# شغّل
+#   export TERMUX_VERSION= PREFIX=/usr
+# ثم الأمر نفسه، ثم
+#   export PATH="$HOME/.local/bin:$PATH"
+# قبل nitro serve (الخطوات كاملة في README).`,
         },
         {
           id: 'config',

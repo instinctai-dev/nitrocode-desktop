@@ -96,12 +96,20 @@ The CLI runs on Android inside Ubuntu under proot-distro, not natively. These ar
 pkg install proot-distro
 proot-distro install ubuntu
 proot-distro login ubuntu
-apt update && apt install -y curl
+export TERMUX_VERSION= PREFIX=/usr
+apt update && apt install -y curl ca-certificates
 curl -fsSL https://nitro-code.web.app/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
 nitro serve --hostname 0.0.0.0 --port 4096
 ```
 
-Then open http://localhost:4096 in the phone's browser. It runs under proot, so it is slower than on a computer, and the Termux session has to stay open while you use it. It has been tried on one Android phone so far: a working path, not a supported platform.
+`proot-distro install ubuntu` unpacks a whole Ubuntu rootfs: it takes several minutes and prints nothing while it works. Let it finish.
+
+That `export TERMUX_VERSION= PREFIX=/usr` line matters: the installer refuses to run on Android, and a proot login can carry Termux's `TERMUX_VERSION` and `PREFIX` variables straight into Ubuntu, where the installer reads them and stops with the Android message. Clearing them is what lets the install go through.
+
+The installer puts `nitro` in `~/.local/bin` and only prints how to add it to your PATH, it does not change your shell. Export it as shown before running `nitro`.
+
+Then open http://localhost:4096 in the phone's browser. Keep Termux in the foreground while you use it: Android kills the proot when the app goes to the background, and the server dies with it. It runs under proot, so it is slower than on a computer. It has been tried on one Android phone so far: a working path, not a supported platform.
 
 ## Good to know
 
