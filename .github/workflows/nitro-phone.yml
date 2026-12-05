@@ -87,6 +87,13 @@ jobs:
               await page.waitForTimeout(3000)
               await page.getByText(labels.newSession).first().click({ timeout: 8000 })
               await page.waitForTimeout(3000)
+              // The new-session route is a draft until something is sent; send one line so the session exists and its
+              // href is a real session the phone context can open.
+              await page.locator('[data-component="composer-editor"]').first().click({ timeout: 8000 })
+              await page.keyboard.type(labels.text)
+              await page.waitForTimeout(600)
+              await page.keyboard.press("Enter")
+              await page.waitForTimeout(6000)
               sessionUrl = page.url()
             } catch (e) {
               out.push(lang + " desktop setup FAILED " + String(e).slice(0, 200))
