@@ -34,6 +34,7 @@ import { makeLocationNode } from "@opencode/util/effect/app-node"
 import { aiClient } from "../../effect/app-node-platform.js"
 import { StepFailedError } from "../error.js"
 import { SessionRunnerRetry } from "./retry.js"
+import type { Model } from "@opencode/schema/model"
 import { SessionStep } from "./step.js"
 import { PersistentPty } from "../../persistent-pty/index.js"
 import { ToolOutput } from "../../tool-output.js"
@@ -254,16 +255,33 @@ const layer = Layer.effect(
     ) {
       const sessionID = first.session.id
       let assistantMessageID = SessionMessage.ID.create()
-      const retry = yield* SessionRunnerRetry.make(bus, sessionID)
+      // One step remembers the models it already left, so a fallback never bounces between the same two.
+      const triedModels = new Set<string>()
+      const retry = yield* SessionRunnerRetry.make(bus, sessionID, (failed) =>
+        Effect.sync(() => triedModels.add(`${failed.providerID}/${failed.id}`)).pipe(
+          Effect.andThen(context.fallbackModel(failed, triedModels)),
+        ),
+      )
       let initial: SessionContext.Loaded | undefined = first
       let recoverOverflow = true
       let recoverSignature = true
       let recoverContinuation = true
       let retryAttempt: number | undefined
+      // Set when the retry decision moved this step to another model, applied to the next attempt.
+      let fallback: Model.Ref | undefined
       while (true) {
         // Reuse boundary preparation once; retries refresh context without delivering more input.
-        const loaded = initial ?? (yield* prepareContext(sessionID).pipe(Effect.flatMap(context.load)))
+        let loaded = initial ?? (yield* prepareContext(sessionID).pipe(Effect.flatMap(context.load)))
         initial = undefined
+        if (fallback !== undefined) {
+          // A model that no longer resolves leaves this attempt on the model it already had, which then fails with
+          // the failure the person already saw rather than a resolution error they cannot act on.
+          const resolved = yield* context
+            .resolveModel({ ...loaded.session, model: fallback }, { kind: "primary", agent: loaded.agent.id })
+            .pipe(Effect.orElseSucceed(() => undefined))
+          if (resolved !== undefined) loaded = { ...loaded, model: resolved }
+          fallback = undefined
+        }
         const estimate = SessionCompaction.estimatePrompt(loaded)
         const compacted = yield* compaction.compact({ reason: "auto", context: loaded, estimate })
         if (compacted.status === "failed") return yield* new StepFailedError({ error: compacted.error })
@@ -365,6 +383,16 @@ const layer = Layer.effect(
           }),
           Retry: Effect.fnUntraced(function* (outcome) {
             retryAttempt = outcome.decision.attempt
+            if (outcome.decision.model !== undefined) {
+              const from = `${loaded.model.ref.providerID}/${loaded.model.ref.id}`
+              const to = `${outcome.decision.model.providerID}/${outcome.decision.model.id}`
+              fallback = outcome.decision.model
+              // Said at the moment it happens, so the switch is visible in the session rather than discovered later.
+              yield* bus.publish(SessionEvent.Synthetic, {
+                sessionID,
+                text: `Rate limited on ${from}. Continuing on ${to}, which is free.`,
+              })
+            }
             yield* retry
               .wait({
                 decision: outcome.decision,

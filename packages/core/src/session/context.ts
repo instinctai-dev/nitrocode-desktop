@@ -74,6 +74,11 @@ export interface Interface {
     session: SessionSchema.Info,
     request: { readonly kind: SessionRequestKind; readonly agent: Agent.ID },
   ) => Effect.Effect<SessionRunnerModel.Resolved, SessionRunnerModel.Error>
+  /**
+   * Another enabled model that costs nothing, to finish a request whose model is rate limited or out of quota.
+   * Free is read from the catalog price, so a fallback can never spend the person's money.
+   */
+  readonly fallbackModel: (failed: Model.Ref, exclude: ReadonlySet<string>) => Effect.Effect<Model.Ref | undefined>
   /** Selects auxiliary title capabilities without instruction or tool preflight. */
   readonly selectTitle: (session: SessionSchema.Info) => Effect.Effect<
     | {
@@ -123,6 +128,23 @@ const layer = Layer.effect(
       session: SessionSchema.Info,
       request: { readonly kind: SessionRequestKind; readonly agent: Agent.ID },
     ) => models.resolve(session, model.available, request).pipe(Effect.map(signatures.apply))
+
+    const fallbackModel = Effect.fn("SessionContext.fallbackModel")(function* (
+      failed: Model.Ref,
+      exclude: ReadonlySet<string>,
+    ) {
+      const key = (model: { readonly providerID: string; readonly id: string }) => `${model.providerID}/${model.id}`
+      const available = yield* model.available()
+      const choice = available.find(
+        (info) =>
+          !info.cost.some((cost) => cost.input > 0 || cost.output > 0) &&
+          Model.supportsText(info) &&
+          key(info) !== key(failed) &&
+          !exclude.has(key(info)),
+      )
+      if (choice === undefined) return undefined
+      return Model.Ref.make({ providerID: choice.providerID, id: choice.id })
+    })
 
     const selectTitle = Effect.fn("SessionContext.selectTitle")(function* (session: SessionSchema.Info) {
       const agent = yield* agents.get(Agent.ID.make("title"))
@@ -261,7 +283,7 @@ const layer = Layer.effect(
       }
     })
 
-    return Service.of({ select, load, resolveModel, selectTitle, request })
+    return Service.of({ select, load, resolveModel, fallbackModel, selectTitle, request })
   }),
 )
 

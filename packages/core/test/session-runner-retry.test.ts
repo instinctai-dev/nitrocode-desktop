@@ -47,6 +47,17 @@ const input = (cause: AIError) => ({
 const decisions = (cause: AIError, count: number) =>
   Effect.gen(function* () {
     const policy = yield* SessionRunnerRetry.policy(SessionSchema.ID.make("ses_retry"))
+    return yield* decisionsWith(policy, cause, count)
+  })
+
+type PolicyInput = ReturnType<typeof input>
+
+const decisionsWith = (
+  policy: (value: PolicyInput) => Effect.Effect<{ readonly retry: boolean }>,
+  cause: AIError,
+  count: number,
+) =>
+  Effect.gen(function* () {
     const results: boolean[] = []
     for (let i = 0; i < count; i++) results.push((yield* policy(input(cause))).retry)
     return results
@@ -62,6 +73,35 @@ describe("SessionRunnerRetry.policy", () => {
   it.effect("gives a rate-limited model two retries and then stops", () =>
     Effect.gen(function* () {
       expect(yield* decisions(rateLimited, 5)).toEqual([true, true, false, false, false])
+    }),
+  )
+
+  it.effect("moves to the fallback model once a rate-limited model has no retries left", () =>
+    Effect.gen(function* () {
+      const next = Model.Ref.make({ id: Model.ID.make("nemotron-3-ultra"), providerID: Provider.ID.make("openrouter") })
+      const policy = yield* SessionRunnerRetry.policy(SessionSchema.ID.make("ses_retry"), () => Effect.succeed(next))
+      const results: Array<{ retry: boolean; model?: string; delay?: number }> = []
+      for (let i = 0; i < 5; i++) {
+        const decision = yield* policy(input(rateLimited))
+        results.push({
+          retry: decision.retry,
+          ...(decision.retry ? { delay: decision.delay } : {}),
+          ...(decision.retry && decision.model ? { model: decision.model.id } : {}),
+        })
+      }
+      // Two retries on the failing model, then a move to the fallback with no wait.
+      expect(results.slice(0, 3)).toEqual([
+        { retry: true, delay: expect.any(Number) },
+        { retry: true, delay: expect.any(Number) },
+        { retry: true, delay: 0, model: next.id },
+      ])
+    }),
+  )
+
+  it.effect("fails instead of switching when no free model is offered", () =>
+    Effect.gen(function* () {
+      const policy = yield* SessionRunnerRetry.policy(SessionSchema.ID.make("ses_retry"), () => Effect.succeed(undefined))
+      expect(yield* decisionsWith(policy, rateLimited, 5)).toEqual([true, true, false, false, false])
     }),
   )
 

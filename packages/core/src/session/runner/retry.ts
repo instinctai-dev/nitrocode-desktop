@@ -25,36 +25,51 @@ export interface Decision {
   readonly retry: true
   readonly attempt: number
   readonly delay: number
+  /** Set when the next attempt runs on another model, because this one is rate limited or out of quota. */
+  readonly model?: Model.Ref
 }
 
-export const policy = (sessionID: SessionSchema.ID) =>
+/** Chooses another model to finish the request with; the caller owns which models are acceptable. */
+export type Fallback = (failed: Model.Ref) => Effect.Effect<Model.Ref | undefined>
+
+export const policy = (sessionID: SessionSchema.ID, fallback?: Fallback) =>
   Effect.gen(function* () {
     const decide = yield* ModelRetry.policy
     return (input: Input) =>
       Effect.gen(function* () {
         const next = yield* decide(input)
-        if (!next) return { retry: false as const }
-        const event: PluginHooks.Domains["session"]["retry"] = {
-          sessionID,
-          agent: input.agent,
-          model: input.model,
-          error: input.error,
-          attempt: next.attempt,
-          decision: next.retry ? { retry: true, delay: next.delay } : { retry: false },
+        if (next) {
+          const event: PluginHooks.Domains["session"]["retry"] = {
+            sessionID,
+            agent: input.agent,
+            model: input.model,
+            error: input.error,
+            attempt: next.attempt,
+            decision: next.retry ? { retry: true, delay: next.delay } : { retry: false },
+          }
+          yield* input.hook(event)
+          if (event.decision.retry) {
+            const normalized =
+              Number.isFinite(event.decision.delay) && event.decision.delay >= 0
+                ? Math.ceil(event.decision.delay)
+                : next.delay
+            return { retry: true as const, attempt: next.attempt, delay: normalized }
+          }
         }
-        yield* input.hook(event)
-        if (!event.decision.retry) return event.decision
-        const normalized =
-          Number.isFinite(event.decision.delay) && event.decision.delay >= 0
-            ? Math.ceil(event.decision.delay)
-            : next.delay
-        return { retry: true as const, attempt: next.attempt, delay: normalized }
+        // Retries on this model are spent. A rate limit or an exhausted quota is that model's problem, so the step
+        // moves to another model instead of failing. The caller only ever offers free ones: a silent switch that
+        // spends the person's money is worse than the failure.
+        const reason = input.cause.reason._tag
+        if (reason !== "RateLimit" && reason !== "QuotaExceeded") return { retry: false as const }
+        const model = fallback === undefined ? undefined : yield* fallback(input.model)
+        if (model === undefined) return { retry: false as const }
+        return { retry: true as const, attempt: 1, delay: 0, model }
       })
   })
 
-export const make = (bus: Bus.Interface, sessionID: SessionSchema.ID) =>
+export const make = (bus: Bus.Interface, sessionID: SessionSchema.ID, fallback?: Fallback) =>
   Effect.gen(function* () {
-    const decide = yield* policy(sessionID)
+    const decide = yield* policy(sessionID, fallback)
     const wait = (input: {
       readonly decision: Decision
       readonly assistantMessageID: SessionMessage.ID
