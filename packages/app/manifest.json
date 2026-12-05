@@ -33,12 +33,10 @@
   "theme_color": "#b91c1c",
   "background_color": "#0b0b0b",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "description": "Nitro Code, an AI coding agent",
   "lang": "ar",
   "dir": "auto",
   "orientation": "any",
-  "categories": [
-    "developer",
-    "productivity"
-  ]
+  "categories": ["developer", "productivity"]
 }

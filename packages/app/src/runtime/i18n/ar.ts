@@ -1,4 +1,7 @@
 export const dict = {
+  "pwa.install": "تثبيت التطبيق",
+  "pwa.offline.hint":
+    "سيرفر Nitro مش شغال. شغّله على جهازك أو تليفونك (nitro serve) وبعدها اضغط «حاول مرة أخرى». التطبيق يفضل مثبّت ويفتح حتى من غير اتصال.",
   "editor.back": "العودة للمحادثة",
   "editor.open": "فتح المحرر",
   "editor.files": "الملفات",

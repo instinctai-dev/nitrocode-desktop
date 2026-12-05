@@ -1,4 +1,5 @@
 import { createMemo, For, type JSX, onCleanup, Show, splitProps } from "solid-js"
+import { useInstall } from "@/runtime/platform/install"
 import { createStore } from "solid-js/store"
 import { createResizeObserver } from "@solid-primitives/resize-observer"
 import { Popover } from "@kobalte/core/popover"
@@ -402,6 +403,7 @@ export function HomeUtilityNav(props: {
   language: ReturnType<typeof useLanguage>
 }) {
   const platform = usePlatform()
+  const install = useInstall()
 
   return (
     <div
@@ -417,6 +419,18 @@ export function HomeUtilityNav(props: {
         >
           <Icon name="clock" />
           <span class={HOME_PROJECT_NAV_LABEL}>{props.language.t("automations.title")}</span>
+        </HomeProjectNavButton>
+      </Show>
+      <Show when={install.visible()}>
+        <HomeProjectNavButton
+          type="button"
+          data-action="home-install"
+          disabled={install.busy()}
+          class="text-v2-text-text-faint [&>[data-slot=icon-svg]]:text-v2-icon-icon-muted"
+          onClick={() => void install.ask()}
+        >
+          <Icon name="arrow-down-to-line" />
+          <span class={HOME_PROJECT_NAV_LABEL}>{props.language.t("pwa.install")}</span>
         </HomeProjectNavButton>
       </Show>
       <HomeProjectNavButton

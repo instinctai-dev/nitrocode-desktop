@@ -302,6 +302,7 @@ export function HomeSessionsView(props: HomeSessionsViewProps) {
               <HomeSessionsUnavailable
                 role="status"
                 title={props.language.t(UNAVAILABLE_TITLE[reason])}
+                description={reason === "offline" ? props.language.t("pwa.offline.hint") : undefined}
                 onRetry={reason === "offline" ? props.onRetry : undefined}
                 language={props.language}
               />

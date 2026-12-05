@@ -25,7 +25,7 @@ export function restorePwaRoute() {
     if (
       url.pathname !== "/" &&
       url.pathname !== "/new-session" &&
-      !/^\/server\/[^/]+\/session\/[^/]+$/.test(url.pathname)
+      !/^\/server\/[^/]+\/session\/[^/]+(?:\/editor)?$/.test(url.pathname)
     )
       return
     history.replaceState(history.state, "", withBasePath(url.pathname) + url.search + url.hash)

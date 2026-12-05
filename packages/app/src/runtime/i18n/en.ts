@@ -1,6 +1,9 @@
 import { DESKTOP_NATIVE_ENGLISH } from "./desktop-native"
 
 export const dict = {
+  "pwa.install": "Install app",
+  "pwa.offline.hint":
+    "Your Nitro server isn't running. Start it on your computer or phone (nitro serve), then press retry. The app stays installed and still opens without a connection.",
   "editor.back": "Back to chat",
   "editor.open": "Open editor",
   "editor.files": "Files",
