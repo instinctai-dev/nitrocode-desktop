@@ -2,18 +2,27 @@ export * as MemoryInstructions from "./instructions.js"
 
 import path from "path"
 import { createPatch } from "diff"
-import { Context, Effect, Layer, Schema } from "effect"
+import { Context, DateTime, Effect, Layer, Schema } from "effect"
 import { makeLocationNode } from "@opencode/util/effect/app-node"
 import { FSUtil } from "@opencode/util/fs-util"
 import { Global } from "@opencode/util/global"
 import { Instructions } from "../instructions/index.js"
 import { Location } from "../location.js"
+import { AbsolutePath } from "../schema.js"
+import { SessionStore } from "../session/store.js"
+import type { Session } from "@opencode/schema/session"
 
 /**
  * Memory is guidance the model carries into every request, so a file larger than this is cut and
  * the rest is left in the file, named by path, instead of being pasted into the prompt.
  */
 export const MAX_CHARS = 8_000
+
+/** A session title is a label, not content; a long one is cut rather than pasted whole. */
+export const MAX_TITLE_CHARS = 100
+
+/** How many recent sessions to look at when finding the last one in this project. */
+const LAST_SESSIONS = 5
 
 /** What the user knows about themselves and their work, shared by every project. */
 export const personalPath = (config: string) => path.join(config, "memory", "MEMORY.md")
@@ -30,6 +39,17 @@ const File = Schema.Struct({
 const Files = Schema.Array(File)
 type File = typeof File.Type
 
+// The title and date only, straight from the session store: no summary is written for the model.
+const Last = Schema.Struct({
+  id: Schema.String,
+  title: Schema.String,
+  updated: Schema.String,
+})
+type Last = typeof Last.Type
+
+const Value = Schema.Struct({ files: Files, last: Schema.optional(Last) })
+type Value = typeof Value.Type
+
 const GUIDANCE = [
   "## Keeping memory up to date",
   "- Save durable things as you work, without being asked: facts about the user, their preferences and corrections, decisions and the reason behind them, what was done and what is still open.",
@@ -40,6 +60,9 @@ const GUIDANCE = [
   "- When something in memory turns out to be wrong or stale, fix or delete it in the same session you find out.",
 ].join("\n")
 
+const LAST_HINT =
+  "That is the session's title and date from the session list, nothing more. Open that session or read the project memory before assuming what it did."
+
 const block = (file: File) =>
   [
     `## ${file.label} — ${file.path}`,
@@ -47,18 +70,22 @@ const block = (file: File) =>
     ...(file.truncated ? [`Only the first ${MAX_CHARS} characters are shown. Read ${file.path} for the rest.`] : []),
   ].join("\n")
 
-const render = (files: ReadonlyArray<File>) =>
+const lastBlock = (last: Last) =>
+  [`## Last session in this project`, `- ${last.title} — ${last.updated}`, LAST_HINT].join("\n")
+
+const render = (value: Value) =>
   [
     "# Memory",
     "You keep a memory in plain markdown files so work survives across sessions. What follows was written in earlier sessions; rely on it unless the user, the code or a newer instruction says otherwise.",
-    ...files.map(block),
+    ...value.files.map(block),
+    ...(value.last === undefined ? [] : [lastBlock(value.last)]),
     GUIDANCE,
   ].join("\n\n")
 
-const changed = (previous: ReadonlyArray<File>, current: ReadonlyArray<File>) => {
+const changed = (previous: Value, current: Value) => {
   const changes = Instructions.diffByKey(
-    previous,
-    current,
+    previous.files,
+    current.files,
     (file) => file.path,
     (before, after) => before.content !== after.content,
   )
@@ -76,13 +103,44 @@ const changed = (previous: ReadonlyArray<File>, current: ReadonlyArray<File>) =>
       const replacement = `Your memory file ${after.path} now reads:\n\n${block(after)}`
       return diff.length < replacement.length ? diff : replacement
     }),
+    ...(previous.last?.id === current.last?.id
+      ? []
+      : [
+          current.last === undefined
+            ? "There is no other session in this project any more."
+            : `The last session in this project is now:\n\n${lastBlock(current.last)}`,
+        ]),
   ]
   return parts.length === 0 ? undefined : parts.join("\n\n")
 }
 
+/** The title and date of the newest session in this project other than the one loading memory. */
+const lastSession = (store: SessionStore.Interface, directory: string, current: Session.ID) =>
+  store
+    .list({
+      directory: AbsolutePath.make(directory),
+      parentID: null,
+      archived: false,
+      order: "desc",
+      limit: LAST_SESSIONS,
+    })
+    .pipe(
+      Effect.orElseSucceed(() => [] as Session.Info[]),
+      Effect.map((sessions) => sessions.find((session) => session.id !== current && session.title !== undefined)),
+      Effect.map((session): Last | undefined => {
+        if (session?.title === undefined) return undefined
+        const title = session.title.trim()
+        return {
+          id: session.id,
+          title: title.length > MAX_TITLE_CHARS ? `${title.slice(0, MAX_TITLE_CHARS)}…` : title,
+          updated: new Date(DateTime.toEpochMillis(session.time.updated)).toISOString().slice(0, 10),
+        }
+      }),
+    )
+
 export interface Interface {
-  /** Reads the personal and project memory files that apply to this Location. */
-  readonly load: () => Effect.Effect<Instructions.List>
+  /** Reads the memory files and the last-session pointer that apply to this Location. */
+  readonly load: (input: { readonly sessionID: Session.ID }) => Effect.Effect<Instructions.List>
 }
 
 export class Service extends Context.Service<Service, Interface>()("@opencode/MemoryInstructions") {}
@@ -93,6 +151,7 @@ const layer = Layer.effect(
     const fs = yield* FSUtil.Service
     const global = yield* Global.Service
     const location = yield* Location.Service
+    const store = yield* SessionStore.Service
 
     const read = (target: string, label: string) =>
       fs.readFileStringSafe(target).pipe(
@@ -110,7 +169,7 @@ const layer = Layer.effect(
       )
 
     return Service.of({
-      load: Effect.fn("MemoryInstructions.load")(function* () {
+      load: Effect.fn("MemoryInstructions.load")(function* (input: Parameters<Interface["load"]>[0]) {
         const files = (yield* Effect.all(
           [
             read(personalPath(global.config), "Personal memory"),
@@ -118,10 +177,12 @@ const layer = Layer.effect(
           ],
           { concurrency: "unbounded" },
         )).flatMap((file) => (file === undefined ? [] : [file]))
-        return Instructions.make<ReadonlyArray<File>>({
+        const last = yield* lastSession(store, location.project.directory, input.sessionID)
+        const value: Value = last === undefined ? { files } : { files, last }
+        return Instructions.make<Value>({
           key: Instructions.Key.make("nitro/memory"),
-          codec: Schema.toCodecJson(Files),
-          read: Effect.succeed(files.length === 0 ? Instructions.removed : files),
+          codec: Schema.toCodecJson(Value),
+          read: Effect.succeed(files.length === 0 && last === undefined ? Instructions.removed : value),
           render: {
             initial: render,
             changed,
@@ -133,4 +194,8 @@ const layer = Layer.effect(
   }),
 )
 
-export const node = makeLocationNode({ service: Service, layer, deps: [FSUtil.node, Global.node, Location.node] })
+export const node = makeLocationNode({
+  service: Service,
+  layer,
+  deps: [FSUtil.node, Global.node, Location.node, SessionStore.node],
+})
