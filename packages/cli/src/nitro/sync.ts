@@ -38,6 +38,12 @@ export function readSyncState(cache: string): SyncState | undefined {
 
 const safeSegment = (value: string) => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(value)
 
+// Two syncs can run at once in one process: the start-up refresh and an explicit `nitro skills sync`. Each needs its
+// own staging and old folder, or one wipes the other's files mid-copy and leaves the cache short of what the state
+// file claims.
+let runs = 0
+const unique = () => `${process.pid}-${++runs}-${Math.random().toString(36).slice(2, 8)}`
+
 // A skill folder the user made or edited belongs to the user. The only folders the sync may shadow are untouched
 // copies of what Nitro seeded itself. The core loader lets a skills.paths source win over the config folder, so a
 // user-owned skill must stay out of the cache entirely.
@@ -91,7 +97,7 @@ export async function syncSkills(input: {
     if (unchanged && !input.force) return { status: "current", state: previous }
 
     const root = syncRoot(input.cache)
-    const staging = path.join(root, `.staging-${process.pid}`)
+    const staging = path.join(root, `.staging-${unique()}`)
     fs.rmSync(staging, { recursive: true, force: true })
     try {
       for (const name of wanted) {
@@ -107,7 +113,7 @@ export async function syncSkills(input: {
       }
       fs.mkdirSync(path.join(staging, "skills"), { recursive: true })
       const live = path.join(root, "skills")
-      const old = path.join(root, `.old-${process.pid}`)
+      const old = path.join(root, `.old-${unique()}`)
       fs.rmSync(old, { recursive: true, force: true })
       if (fs.existsSync(live)) fs.renameSync(live, old)
       fs.renameSync(path.join(staging, "skills"), live)
