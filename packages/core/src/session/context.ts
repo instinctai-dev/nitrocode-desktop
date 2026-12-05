@@ -208,7 +208,7 @@ const layer = Layer.effect(
           discovery: discovery.load(),
           skills: skillInstructions.load(policy),
           references: referenceInstructions.load(),
-          memory: memoryInstructions.load(),
+          memory: memoryInstructions.load({ sessionID: session.id }),
           mcp: mcpInstructions.load(tools),
           machines: machineInstructions.load(),
           entries: entries.load(sessionID),

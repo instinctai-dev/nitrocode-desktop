@@ -1,12 +1,16 @@
 import { describe, expect } from "bun:test"
 import fs from "node:fs/promises"
 import path from "node:path"
-import { Effect, Layer } from "effect"
+import { DateTime, Effect, Layer } from "effect"
 import { AppNodeBuilder } from "@opencode/core/effect/app-node-builder"
 import { Instructions } from "@opencode/core/instructions/index"
 import { Location } from "@opencode/core/location"
 import { MemoryInstructions } from "@opencode/core/memory/instructions"
 import { AbsolutePath } from "@opencode/core/schema"
+import { SessionStore } from "@opencode/core/session/store"
+import { Money } from "@opencode/schema/money"
+import { Project } from "@opencode/schema/project"
+import { Session } from "@opencode/core/session"
 import { Global } from "@opencode/util/global"
 import { location } from "./fixture/location"
 import { withTempDir } from "./fixture/tmpdir"
@@ -21,7 +25,20 @@ const write = (file: string, content: string) =>
 
 const memory = (root: string) => path.join(root, "config", "memory", "MEMORY.md")
 
-const layer = (root: string, projectDirectory: string) =>
+const current = Session.ID.make("ses_current")
+
+const session = (id: string, title: string, updated: number) =>
+  Session.Info.make({
+    id: Session.ID.make(id),
+    projectID: Project.ID.global,
+    title,
+    cost: Money.USD.zero,
+    tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
+    time: { created: DateTime.makeUnsafe(updated), updated: DateTime.makeUnsafe(updated) },
+    location: Location.Ref.make({ directory: AbsolutePath.make("/project") }),
+  })
+
+const layer = (root: string, projectDirectory: string, sessions: ReadonlyArray<Session.Info> = []) =>
   AppNodeBuilder.build(MemoryInstructions.node, [
     Global.node.replace(Layer.succeed(Global.Service, Global.make({ config: path.join(root, "config") }))),
     Location.node.replace(
@@ -30,11 +47,14 @@ const layer = (root: string, projectDirectory: string) =>
         Location.Service.of(location({ directory: AbsolutePath.make(projectDirectory) })),
       ),
     ),
+    SessionStore.node.replace(
+      Layer.mock(SessionStore.Service, { list: () => Effect.succeed(sessions as Session.Info[]) }),
+    ),
   ])
 
 const load = Effect.gen(function* () {
   const instructions = yield* MemoryInstructions.Service
-  return yield* instructions.load()
+  return yield* instructions.load({ sessionID: current })
 })
 
 describe("MemoryInstructions", () => {
@@ -126,6 +146,55 @@ describe("MemoryInstructions", () => {
         expect(updated.changed).toBe(true)
         expect(updated.text).toContain("no longer available")
       }).pipe(Effect.provide(layer(tmp.path, path.join(tmp.path, "project")))),
+    ),
+  )
+
+  it.effect("names the last session in this project, with its date and nothing invented", () =>
+    withTempDir((tmp) =>
+      Effect.gen(function* () {
+        const initialized = yield* load.pipe(Effect.flatMap(readInitial))
+        expect(initialized.text).toContain("## Last session in this project")
+        expect(initialized.text).toContain("- Fix the composer send button — 2026-12-03")
+        expect(initialized.text).toContain("nothing more")
+        expect(initialized.text).not.toContain("ses_previous")
+      }).pipe(
+        Effect.provide(
+          layer(tmp.path, path.join(tmp.path, "project"), [
+            session("ses_current", "Talking about memory", Date.UTC(2026, 11, 5)),
+            session("ses_previous", "Fix the composer send button", Date.UTC(2026, 11, 3)),
+          ]),
+        ),
+      ),
+    ),
+  )
+
+  it.effect("skips the session that is loading the memory", () =>
+    withTempDir((tmp) =>
+      Effect.gen(function* () {
+        expect(yield* readInitial(yield* load)).toEqual({ values: {}, text: "" })
+      }).pipe(
+        Effect.provide(
+          layer(tmp.path, path.join(tmp.path, "project"), [
+            session("ses_current", "Talking about memory", Date.UTC(2026, 11, 5)),
+          ]),
+        ),
+      ),
+    ),
+  )
+
+  it.effect("cuts a long session title instead of pasting it whole", () =>
+    withTempDir((tmp) =>
+      Effect.gen(function* () {
+        const initialized = yield* load.pipe(Effect.flatMap(readInitial))
+        expect(initialized.text).toContain("…")
+        expect(initialized.text).not.toContain("z".repeat(MemoryInstructions.MAX_TITLE_CHARS + 1))
+      }).pipe(
+        Effect.provide(
+          layer(tmp.path, path.join(tmp.path, "project"), [
+            session("ses_previous", `${"z".repeat(400)}`, Date.UTC(2026, 11, 3)),
+          ]),
+        ),
+      ),
     ),
   )
 })
