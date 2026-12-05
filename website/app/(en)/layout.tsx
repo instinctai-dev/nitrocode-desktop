@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next"
 import "../globals.css"
-import { FONT_CLASSES, BODY_CLASSES } from "@/lib/fonts"
+import { BODY_CLASSES } from "@/lib/fonts"
 import { buildMetadata } from "@/lib/seo"
 
 export const metadata: Metadata = buildMetadata("en")
@@ -14,7 +14,7 @@ export const viewport: Viewport = {
 
 export default function EnglishRootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" dir="ltr" className={`${FONT_CLASSES} dark`}>
+    <html lang="en" dir="ltr" className="dark">
       <body suppressHydrationWarning className={BODY_CLASSES}>
         {children}
       </body>
