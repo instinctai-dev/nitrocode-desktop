@@ -109,3 +109,28 @@ jobs:
           path: |
             /tmp/serve.log
             /tmp/index.html
+
+  # Publish the tarballs when a tag was given. Until 2.4.6 this input existed but nothing used it, so the release had
+  # to be created by hand; this job makes the input do what it says.
+  release:
+    needs: [cli, serve]
+    if: inputs.tag != ''
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          ls -l dist
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" \
+            --prerelease \
+            --title "Nitro Code CLI ${OPENCODE_VERSION}" \
+            --notes "Nitro Code ${OPENCODE_VERSION} for the terminal. Install: curl -fsSL https://nitro-code.web.app/install.sh | sh"
+          gh release upload "$TAG" dist/*.tar.gz dist/*.zip --clobber
+          gh release view "$TAG" --json tagName,assets --jq '"\(.tagName): " + ([.assets[].name] | join(", "))'
