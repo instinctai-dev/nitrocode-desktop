@@ -487,7 +487,9 @@ export function ComposerEditor(props: ComposerEditorProps) {
           </div>
         </div>
 
-        <div class="flex h-11 shrink-0 items-center px-2" classList={{ hidden: touch() && mode() === "shell" }}>
+        {/* The row keeps the card's send on a phone, so shell mode cannot hide it the way it hid the desktop-only
+            row before. */}
+        <div class="flex h-11 shrink-0 items-center px-2">
           <Show when={!touch()}>
             <div
               class="flex shrink-0 items-center"
@@ -567,47 +569,48 @@ export function ComposerEditor(props: ComposerEditorProps) {
               </Show>
             </div>
           </div>
-          <Show when={!touch()}>
-            <div data-slot="composer-actions" class="flex shrink-0 items-center">
-              <Show when={mode() === "normal"}>
-                <ComposerEditorAlternateDelivery
-                  controller={props.controller}
-                  keybind={props.alternateKeybind ?? ["Mod", "Enter"]}
-                  firstKeybind={props.queueFirstKeybind ?? ["Alt", "Enter"]}
-                  firstLabel={props.queueFirstLabel}
-                />
-              </Show>
-              <Show when={mode() === "shell"}>
-                <Button
-                  data-action="composer-exit-shell"
-                  type="button"
-                  variant="ghost-faint"
-                  size="small"
-                  class="me-3 gap-1.5 px-1.5"
-                  onClick={() => {
-                    // Before the mode change unmounts this button, so focus keeps its ring state.
-                    props.controller.restoreFocus()
-                    props.controller.dispatch({ type: "mode.normal" })
-                  }}
-                >
-                  {i18n.t("ui.promptInput.exitShell")}
-                  <span class="hidden sm:block">
-                    <Keybind keys={props.exitShellKeybind ?? ["ESC"]} variant="neutral" />
-                  </span>
-                </Button>
-              </Show>
-              <ComposerEditorSubmitButton
-                mode={mode()}
-                stopping={view.submit.stopping()}
-                busy={view.submit.busy?.() ?? false}
-                disabled={!props.controller.canSubmit()}
-                sendLabel={i18n.t("ui.promptInput.send")}
-                stopLabel={i18n.t("ui.promptInput.stop")}
-                onSubmit={() => props.controller.submit()}
-                onStop={props.controller.stop}
+          {/* Send lives in the card on every device: on a phone the touch bar carries the keys and the alternate
+              delivery, never a second, larger send of its own. */}
+          <div data-slot="composer-actions" class="flex shrink-0 items-center">
+            <Show when={!touch() && mode() === "normal"}>
+              <ComposerEditorAlternateDelivery
+                controller={props.controller}
+                keybind={props.alternateKeybind ?? ["Mod", "Enter"]}
+                firstKeybind={props.queueFirstKeybind ?? ["Alt", "Enter"]}
+                firstLabel={props.queueFirstLabel}
               />
-            </div>
-          </Show>
+            </Show>
+            <Show when={!touch() && mode() === "shell"}>
+              <Button
+                data-action="composer-exit-shell"
+                type="button"
+                variant="ghost-faint"
+                size="small"
+                class="me-3 gap-1.5 px-1.5"
+                onClick={() => {
+                  // Before the mode change unmounts this button, so focus keeps its ring state.
+                  props.controller.restoreFocus()
+                  props.controller.dispatch({ type: "mode.normal" })
+                }}
+              >
+                {i18n.t("ui.promptInput.exitShell")}
+                <span class="hidden sm:block">
+                  <Keybind keys={props.exitShellKeybind ?? ["ESC"]} variant="neutral" />
+                </span>
+              </Button>
+            </Show>
+            <ComposerEditorSubmitButton
+              mode={mode()}
+              stopping={view.submit.stopping()}
+              busy={view.submit.busy?.() ?? false}
+              disabled={!props.controller.canSubmit()}
+              sendLabel={i18n.t("ui.promptInput.send")}
+              stopLabel={i18n.t("ui.promptInput.stop")}
+              onSubmit={() => props.controller.submit()}
+              onStop={props.controller.stop}
+              class={touch() ? "size-9 rounded-lg p-[9px]" : undefined}
+            />
+          </div>
         </div>
       </form>
       <Show when={touch()}>
@@ -1594,6 +1597,7 @@ function ComposerEditorSubmitButton(props: {
   stopLabel: string
   onSubmit: () => void
   onStop: () => void
+  class?: string
 }) {
   let sent = Number.NEGATIVE_INFINITY
 
@@ -1617,7 +1621,7 @@ function ComposerEditorSubmitButton(props: {
         }
         aria-busy={props.busy && !props.stopping}
         variant="submit"
-        class="size-7 rounded-md p-[6px]"
+        class={props.class ?? "size-7 rounded-md p-[6px]"}
         aria-label={props.stopping ? props.stopLabel : props.sendLabel}
         onClick={(event) => {
           event.preventDefault()
@@ -1671,20 +1675,6 @@ function ComposerEditorTouchBar(props: { controller: ComposerEditorModel; docked
     return queue.alternate()
   })
 
-  const label = () => {
-    const queue = view.submit.queue
-
-    if (props.controller.mode() !== "normal" || !queue) return i18n.t("ui.promptInput.send")
-
-    // A submit while editing puts the prompt back in the queue; the alternate steers it.
-    if (queue.editing()) return i18n.t("ui.promptInput.queue")
-
-    if (!queue.alternate()) return i18n.t("ui.promptInput.send")
-
-    return queue.delivery() === "queue" ? i18n.t("ui.promptInput.queue") : i18n.t("ui.promptInput.steer")
-  }
-
-  const busy = () => (view.submit.busy?.() ?? false) && !view.submit.stopping()
   let sent = Number.NEGATIVE_INFINITY
 
   return (
@@ -1748,56 +1738,23 @@ function ComposerEditorTouchBar(props: { controller: ComposerEditorModel; docked
         </For>
       </Show>
       <div class="flex-1" />
-      <Show
-        when={!view.submit.stopping()}
-        fallback={
+      {/* Send, steer and stop are the card's own button. The bar only offers the delivery the desktop toolbar
+          gives Mod+Enter, and only while a Session is working. */}
+      <Show when={alternate()} keyed>
+        {(delivery) => (
           <Button
-            data-action="composer-submit"
+            data-action="composer-alternate-delivery"
             variant="neutral"
-            class="h-11 gap-2 rounded-xl px-4 text-[15px] leading-5"
+            class="h-11 rounded-xl px-4 text-[15px] leading-5"
             onMouseDown={keep}
             onClick={(event: MouseEvent) => {
-              if (event.timeStamp - sent >= STOP_AFTER_SEND_MS) props.controller.stop()
+              sent = event.timeStamp
+              props.controller.submit({ alternate: true })
             }}
           >
-            <Icon name="stop" />
-            {i18n.t("ui.promptInput.stop")}
+            {delivery === "steer" ? i18n.t("ui.promptInput.steer") : i18n.t("ui.promptInput.queue")}
           </Button>
-        }
-      >
-        <Show when={alternate()} keyed>
-          {(delivery) => (
-            <Button
-              data-action="composer-alternate-delivery"
-              variant="neutral"
-              class="h-11 rounded-xl px-4 text-[15px] leading-5"
-              onMouseDown={keep}
-              onClick={(event: MouseEvent) => {
-                sent = event.timeStamp
-                props.controller.submit({ alternate: true })
-              }}
-            >
-              {delivery === "steer" ? i18n.t("ui.promptInput.steer") : i18n.t("ui.promptInput.queue")}
-            </Button>
-          )}
-        </Show>
-        <Button
-          data-action="composer-submit"
-          variant="submit"
-          class="h-11 gap-1.5 rounded-xl px-4 text-[15px] leading-5"
-          disabled={!props.controller.canSubmit()}
-          aria-busy={busy()}
-          onMouseDown={keep}
-          onClick={(event: MouseEvent) => {
-            sent = event.timeStamp
-            props.controller.submit()
-          }}
-        >
-          {label()}
-          <Show when={busy()} fallback={<Icon name={props.controller.mode() === "shell" ? "enter" : "arrow-up"} />}>
-            <Loader class="size-4" />
-          </Show>
-        </Button>
+        )}
       </Show>
     </div>
   )

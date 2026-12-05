@@ -383,7 +383,8 @@ test.describe("touch keyboard", () => {
     const mock = createQueueMock([])
     const view = await openQueue(page, mock, "steer")
     const bar = page.locator('[data-slot="composer-touch-bar"]')
-    const stop = bar.getByRole("button", { name: "Stop", exact: true })
+    // Send and Stop are the card's button; the bar carries the keys and the alternate delivery.
+    const stop = page.getByRole("button", { name: "Stop", exact: true })
 
     const interrupted = page.waitForRequest((request) =>
       new URL(request.url()).pathname.endsWith(`/${sessionID}/interrupt`),
@@ -416,7 +417,8 @@ test.describe("touch keyboard", () => {
     await view.rows.filter({ hasText: "check the logs" }).locator('[data-action="session-queue-edit"]').tap()
     await expect(view.input).toHaveText(/check the logs/)
     await expect(bar.locator('[data-action="composer-alternate-delivery"]')).toHaveText("Steer")
-    await expect(bar.locator('[data-action="composer-submit"]')).toHaveText("Queue")
+    await expect(bar.locator('[data-action="composer-submit"]')).toHaveCount(0)
+    await expect(page.locator('[data-action="composer-submit"]')).toBeEnabled()
   })
 })
 

@@ -1030,7 +1030,9 @@ test.describe("touch keyboard", () => {
     await expect.poll(() => view.editor.innerText()).toBe("first line\nsecond line")
     expect(prompts).toEqual([])
 
-    await bar.getByRole("button", { name: "Send", exact: true }).tap()
+    // Send is the card's own button; the bar carries the keys, not a second send.
+    await expect(bar.locator('[data-action="composer-submit"]')).toHaveCount(0)
+    await page.getByRole("button", { name: "Send", exact: true }).tap()
     await expect.poll(() => prompts.map((body) => body.text)).toEqual(["first line\nsecond line"])
     await expect(view.editor).toBeEmpty()
 
