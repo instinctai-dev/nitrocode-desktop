@@ -25,6 +25,13 @@ const write = (file: string, content: string) =>
 
 const memory = (root: string) => path.join(root, "config", "memory", "MEMORY.md")
 
+/** The character count the memory notice reports as shown, so a test can assert the cut position. */
+const shownChars = (text: string) => {
+  const match = text.match(/Only the first (\d+) characters are shown/)
+  expect(match).not.toBeNull()
+  return Number(match?.[1])
+}
+
 const current = Session.ID.make("ses_current")
 
 const session = (id: string, title: string, updated: number) =>
@@ -116,6 +123,33 @@ describe("MemoryInstructions", () => {
         expect(initialized.text.length).toBeLessThan(10_000)
         expect(initialized.text).toContain(`Only the first ${MemoryInstructions.MAX_CHARS} characters are shown`)
         expect(initialized.text).toContain(file)
+      }).pipe(Effect.provide(layer(tmp.path, path.join(tmp.path, "project")))),
+    ),
+  )
+
+  it.effect("cuts a memory file at the last newline before MAX_CHARS", () =>
+    withTempDir((tmp) =>
+      Effect.gen(function* () {
+        const file = memory(tmp.path)
+        // A newline at 7491, inside the upper half of the 8000 character limit, and text that runs past the limit.
+        const prefix = "# Facts\n\n- "
+        const beforeNewline = "x".repeat(7480)
+        const content = `${prefix}${beforeNewline}\n${"y".repeat(1000)}\n`
+        yield* write(file, content)
+        const initialized = yield* load.pipe(Effect.flatMap(readInitial))
+        expect(shownChars(initialized.text)).toBe(prefix.length + beforeNewline.length)
+        expect(initialized.text).not.toContain("yyyy")
+      }).pipe(Effect.provide(layer(tmp.path, path.join(tmp.path, "project")))),
+    ),
+  )
+
+  it.effect("falls back to MAX_CHARS when there is no newline before the limit", () =>
+    withTempDir((tmp) =>
+      Effect.gen(function* () {
+        const file = memory(tmp.path)
+        yield* write(file, `# Facts\n\n- ${"x".repeat(20_000)}`)
+        const initialized = yield* load.pipe(Effect.flatMap(readInitial))
+        expect(shownChars(initialized.text)).toBe(MemoryInstructions.MAX_CHARS)
       }).pipe(Effect.provide(layer(tmp.path, path.join(tmp.path, "project")))),
     ),
   )

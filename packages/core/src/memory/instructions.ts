@@ -63,12 +63,20 @@ const GUIDANCE = [
 const LAST_HINT =
   "That is the session's title and date from the session list, nothing more. Open that session or read the project memory before assuming what it did."
 
+const notice = (file: File) =>
+  `Only the first ${file.content.length} characters are shown. Read ${file.path} for the rest.`
+
+// A cut at a line break reads better than one mid-sentence, but only a break in the upper half is worth taking: an
+// early one would throw away most of the file to keep a heading.
+const cut = (text: string) => {
+  if (text.length <= MAX_CHARS) return { content: text, truncated: false }
+  const lastNewline = text.lastIndexOf("\n", MAX_CHARS - 1)
+  const cutoff = lastNewline >= Math.floor(MAX_CHARS / 2) ? lastNewline : MAX_CHARS
+  return { content: text.slice(0, cutoff), truncated: true }
+}
+
 const block = (file: File) =>
-  [
-    `## ${file.label} — ${file.path}`,
-    file.content,
-    ...(file.truncated ? [`Only the first ${MAX_CHARS} characters are shown. Read ${file.path} for the rest.`] : []),
-  ].join("\n")
+  [`## ${file.label} — ${file.path}`, file.content, ...(file.truncated ? [notice(file)] : [])].join("\n")
 
 const lastBlock = (last: Last) =>
   [`## Last session in this project`, `- ${last.title} — ${last.updated}`, LAST_HINT].join("\n")
@@ -159,12 +167,7 @@ const layer = Layer.effect(
         Effect.map((content) => {
           const text = content?.trim()
           if (text === undefined || text.length === 0) return undefined
-          return {
-            path: target,
-            label,
-            content: text.slice(0, MAX_CHARS),
-            truncated: text.length > MAX_CHARS,
-          }
+          return { path: target, label, ...cut(text) }
         }),
       )
 
