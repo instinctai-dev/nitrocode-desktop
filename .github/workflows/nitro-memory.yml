@@ -28,7 +28,8 @@ jobs:
       - name: Fetch models catalog
         run: bun packages/core/script/update-models-snapshot.ts .cache/models-catalog/api.json
       - name: Unit test the memory instruction source
-        run: bun test packages/core/test/memory-instructions.test.ts 2>&1 | tail -20
+        working-directory: packages/core
+        run: bun test test/memory-instructions.test.ts 2>&1 | tail -20
       - name: Build CLI (linux-x64)
         working-directory: packages/cli
         run: bun run build && rm -rf dist/.bun
