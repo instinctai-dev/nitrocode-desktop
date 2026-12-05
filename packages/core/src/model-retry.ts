@@ -64,11 +64,16 @@ const unreachableSchedule = Schedule.max([
 // dead provider hold a call for most of an hour. Cap those attempts well below it.
 const MAX_TIMEOUT_RETRIES = 3
 
+// A rate-limited provider is usually a key or a model that keeps refusing, not a hiccup: a free model that answers
+// 429 eleven times is a model to leave, not one to wait out. Two retries cover a per-minute limit that clears.
+const MAX_RATE_LIMIT_RETRIES = 2
+
 export const policy = Effect.gen(function* () {
   const step = yield* Schedule.toStep(schedule)
   const unreachable = yield* Schedule.toStep(unreachableSchedule)
   let attempt = 1
   let timeouts = 0
+  let rateLimits = 0
   return (input: Input) =>
     Effect.gen(function* () {
       const now = yield* Clock.currentTimeMillis
@@ -80,10 +85,11 @@ export const policy = Effect.gen(function* () {
       const [, duration] = next
       attempt++
       if (input.cause.reason._tag === "Transport" && input.cause.reason.code === "Timeout") timeouts++
+      if (input.cause.reason._tag === "RateLimit") rateLimits++
       return {
         attempt,
         delay: Math.ceil(Duration.toMillis(duration)),
-        retry: input.retry && timeouts <= MAX_TIMEOUT_RETRIES,
+        retry: input.retry && timeouts <= MAX_TIMEOUT_RETRIES && rateLimits <= MAX_RATE_LIMIT_RETRIES,
       }
     })
 })

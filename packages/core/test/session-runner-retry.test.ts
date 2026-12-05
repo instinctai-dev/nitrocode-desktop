@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { AIError, HttpContext, ProviderInternalError, TransportError } from "@opencode/ai/effect"
+import { AIError, HttpContext, ProviderInternalError, RateLimitError, TransportError } from "@opencode/ai/effect"
 import { ModelRetry } from "@opencode/core/model-retry"
 import { Agent } from "@opencode/schema/agent"
 import { Model } from "@opencode/schema/model"
@@ -15,6 +15,7 @@ const timeout = new AIError({
   reason: new TransportError({ message: "Timed out", transport: "http", operation: "request", code: "Timeout" }),
 })
 const internal = new AIError({ reason: new ProviderInternalError({ message: "internal" }) })
+const rateLimited = new AIError({ reason: new RateLimitError({ message: "Provider returned error" }) })
 const dnsFailure = new AIError({
   reason: new TransportError({
     message: "getaddrinfo ENOTFOUND opencode.ai",
@@ -55,6 +56,12 @@ describe("SessionRunnerRetry.policy", () => {
   it.effect("stops retrying transport timeouts after three attempts", () =>
     Effect.gen(function* () {
       expect(yield* decisions(timeout, 4)).toEqual([true, true, true, false])
+    }),
+  )
+
+  it.effect("gives a rate-limited model two retries and then stops", () =>
+    Effect.gen(function* () {
+      expect(yield* decisions(rateLimited, 5)).toEqual([true, true, false, false, false])
     }),
   )
 

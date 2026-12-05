@@ -20,12 +20,32 @@ import { Permission } from "@opencode/core/permission"
 import { ID } from "@opencode/core/model"
 import { ModelResolver } from "@opencode/core/model-resolver"
 import { Provider } from "@opencode/core/provider"
+import { Model } from "@opencode/schema/model"
 import { Tool } from "@opencode/schema/tool"
 import { toSessionError } from "@opencode/core/session/to-session-error"
 
 const llm = (reason: AIError["reason"]) => new AIError({ reason })
 
 describe("toSessionError", () => {
+  test("names the model that failed and why", () => {
+    const model = Model.Ref.make({
+      id: ID.make("gemma-4-31b-it:free"),
+      providerID: Provider.ID.make("openrouter"),
+    })
+    expect(toSessionError(llm(new RateLimitError({ message: "Provider returned error" })), model)).toEqual({
+      type: "provider.rate-limit",
+      message: "Provider returned error (rate limited on openrouter/gemma-4-31b-it:free)",
+    })
+    expect(toSessionError(llm(new QuotaExceededError({ message: "Provider returned error" })), model).message).toBe(
+      "Provider returned error (quota exhausted on openrouter/gemma-4-31b-it:free)",
+    )
+  })
+
+  test("leaves a non-provider failure alone", () => {
+    const model = Model.Ref.make({ id: ID.make("model"), providerID: Provider.ID.make("provider") })
+    expect(toSessionError(new ToolFailure({ message: "tool broke" }), model).message).toBe("tool broke")
+  })
+
   test("maps every AI error reason to the open wire type", () => {
     expect(toSessionError(llm(new RateLimitError({ message: "rate", retryAfterMs: 123 })))).toEqual({
       type: "provider.rate-limit",

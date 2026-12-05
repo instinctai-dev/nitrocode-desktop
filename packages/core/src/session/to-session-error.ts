@@ -14,6 +14,7 @@ import { ModelResolver } from "../model-resolver.js"
 import { ModelRetry } from "../model-retry.js"
 import { Workspace } from "../workspace.js"
 import { SessionRunnerModel } from "./runner/model.js"
+import type { Model } from "@opencode/schema/model"
 
 const tokenSharingMessages = {
   subscription_sharing_user_not_eligible:
@@ -39,7 +40,17 @@ const FREE_USAGE_LIMIT_MESSAGE =
 const BUDGET_LIMIT_MESSAGE = "Workspace usage limit reached. Model use is paused until the limit resets."
 const MODEL_BUDGET_LIMIT_MESSAGE = "You've reached the spend limit for this model. Switch models to keep going."
 
-export function toSessionError(cause: unknown): SessionError.Error {
+/**
+ * The failure a person reads, with the model named when the caller knows it, so a rate limit says which model to
+ * leave instead of only that a provider failed.
+ */
+export function toSessionError(cause: unknown, model?: Model.Ref): SessionError.Error {
+  const error = map(cause)
+  if (model === undefined) return error
+  return nameModel(error, model)
+}
+
+function map(cause: unknown): SessionError.Error {
   if (cause instanceof AIError) {
     // ChatGPT's usage limit arrives in HTTP and stream errors alike, whatever their reason, so its code decides the type.
     if (cause.reason.body?.includes("subscription_sharing_usage_limit_exceeded"))
@@ -89,7 +100,7 @@ export function toSessionError(cause: unknown): SessionError.Error {
     if (machine !== undefined) return { type: "tool.execution", message: machine }
     // The canonical error is the sole model-visible representation, so a cause
     // with no message must not erase the tool's curated failure message.
-    const unwrapped = toSessionError(cause.error)
+    const unwrapped = map(cause.error)
     return unwrapped.message === "" ? { ...unwrapped, type: "tool.execution", message: cause.message } : unwrapped
   }
   if (cause instanceof StepFailedError) return cause.error
@@ -137,6 +148,25 @@ function unreachable(reason: AIError["reason"]): SessionError.Error {
     ...providerError("provider.transport", reason),
     message: `Can't reach ${host || "the provider"}. Check the network connection. (${reason.message})`,
   }
+}
+
+const reasonLabel: Readonly<Record<string, string>> = {
+  "provider.rate-limit": "rate limited",
+  "provider.quota": "quota exhausted",
+  "provider.auth": "authentication failed",
+}
+
+// Only failures where the model is the thing to change: a key that is rate limited, out of quota, rejected, or a
+// provider that failed without saying why. An invalid request or an unreadable response already says what to fix.
+const namedTypes = new Set(["provider.rate-limit", "provider.quota", "provider.auth", "provider.unknown"])
+
+/** Appends the model that failed and the reason, once, to a provider failure. */
+function nameModel(error: SessionError.Error, model: Model.Ref): SessionError.Error {
+  if (!namedTypes.has(error.type)) return error
+  const ref = `${model.providerID}/${model.id}`
+  if (error.message.includes(ref)) return error
+  const label = reasonLabel[error.type]
+  return { ...error, message: `${error.message} (${label === undefined ? ref : `${label} on ${ref}`})` }
 }
 
 function providerError(type: string, reason: AIError["reason"]): SessionError.Error {

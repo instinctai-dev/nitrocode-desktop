@@ -277,7 +277,7 @@ export const make = Effect.gen(function* () {
           (streamFailure instanceof AIError ? streamFailure : undefined) ?? unknownFinish ?? contentFilterFailure
         const llmError =
           contentFiltered ??
-          (llmFailure && !recorded.providerFailed ? toSessionError(llmFailure) : undefined) ??
+          (llmFailure && !recorded.providerFailed ? toSessionError(llmFailure, input.model.ref) : undefined) ??
           // The publisher dies on an invariant violation in provider data, such as a repeated tool call id.
           // Settle the assistant and its tools with that defect before the cause leaves the step.
           (streamDefect !== undefined && recorded.outputStarted ? toSessionError(streamDefect) : undefined)
