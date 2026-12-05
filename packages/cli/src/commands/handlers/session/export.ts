@@ -7,6 +7,7 @@ import { Commands } from "../../commands"
 import { Runtime } from "../../../framework/runtime"
 import { ServerConnection } from "../../../services/server-connection"
 import { errorMessage } from "../../../util/error"
+import { renderHtml, type ReportData } from "./report"
 
 export default Runtime.handler(
   Commands.commands.session.commands.export,
@@ -71,6 +72,10 @@ export default Runtime.handler(
         try: () => client.experimental.session.export({ sessionID, sanitize: input.sanitize }),
         catch: (cause) => cause,
       })
+      if (input.format === "html") {
+        process.stdout.write(renderHtml(data as unknown as ReportData))
+        return
+      }
       process.stdout.write(JSON.stringify(data, null, 2) + EOL)
     }).pipe(
       Effect.catch((error) =>

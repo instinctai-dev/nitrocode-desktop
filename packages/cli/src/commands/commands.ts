@@ -494,7 +494,7 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
           },
         }),
         Spec.make("export", {
-          description: "Export session data as JSON",
+          description: "Export session data as JSON, or as a self-contained HTML report",
           params: {
             session: Argument.String("session").pipe(
               Argument.withDescription("Session ID to export"),
@@ -503,6 +503,10 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
             sanitize: Flag.Boolean("sanitize").pipe(
               Flag.withDescription("Redact sensitive transcript and file data"),
               Flag.withDefault(false),
+            ),
+            format: Flag.Literals("format", ["json", "html"]).pipe(
+              Flag.withDescription("Output format: json (default), or html for a single file you can open or send"),
+              Flag.withDefault("json"),
             ),
           },
         }),
