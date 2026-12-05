@@ -52,77 +52,86 @@ jobs:
           import { chromium } from "playwright"
           import fs from "node:fs"
           const pw = fs.readFileSync("/tmp/serve.log", "utf8").match(/server password (\S+)/)[1]
-          const b = await chromium.launch()
           const out = []
-          for (const LANG of ["en", "ar"]) {
-            const L =
-              LANG === "ar"
-                ? { addProject: "إضافة مشروع", selectFolder: "اختيار مجلد", newSession: "جلسة جديدة", text: "مرحبا" }
-                : { addProject: "Add project", selectFolder: "Select folder", newSession: "New session", text: "Hello" }
-            // The session is opened at desktop size, the way the demo flow does, then the same page is switched to a
-            // phone: a touch pointer and no hover, which is what the app reads to swap in the touch layout.
-            const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, colorScheme: "dark", locale: "en-US" })
-            await ctx.addInitScript((l) => { try { localStorage.setItem("opencode.global.dat:language", JSON.stringify({ locale: l })) } catch {} }, LANG)
-            const page = await ctx.newPage()
-            const snap = async (tag) => { await page.screenshot({ path: `phone-${LANG}-${tag}.png` }) }
-            const step = async (tag, fn) => { try { await fn() } catch (e) { out.push(tag + " FAILED " + String(e).slice(0, 220)); await snap(tag + "-fail") } }
-            const facts = async (tag) => {
-              const f = await page.evaluate(() => {
-                const bar = !!document.querySelector('[data-slot="composer-touch-bar"]')
-                return {
-                  touchBar: bar,
-                  controls: [...document.querySelectorAll('[data-action="composer-submit"]')].map((el) => {
-                    const r = el.getBoundingClientRect()
-                    const cs = getComputedStyle(el)
-                    return {
-                      where: el.closest('[data-slot="composer-touch-bar"]') ? "touch-bar" : el.closest('[data-component="composer"]') ? "in-card" : "other",
-                      disabled: el.disabled === true,
-                      bg: cs.backgroundColor,
-                      opacity: cs.opacity,
-                      box: [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)],
-                    }
-                  }),
-                }
-              })
-              out.push(`${LANG}/${tag}: ` + JSON.stringify(f))
-            }
-            await page.goto("http://127.0.0.1:4096/", { waitUntil: "networkidle" }).catch(() => {})
-            await page.waitForTimeout(3500)
-            await step("connect", async () => {
-              await page.locator('[data-component="server-connect-method"] button').first().click({ timeout: 5000 })
+          const L = (lang) =>
+            lang === "ar"
+              ? { addProject: "إضافة مشروع", selectFolder: "اختيار مجلد", newSession: "جلسة جديدة", text: "مرحبا" }
+              : { addProject: "Add project", selectFolder: "Select folder", newSession: "New session", text: "Hello" }
+          const b = await chromium.launch()
+          for (const lang of ["en", "ar"]) {
+            const labels = L(lang)
+            const init = async (ctx) => {
+              await ctx.addInitScript((l) => { try { localStorage.setItem("opencode.global.dat:language", JSON.stringify({ locale: l })) } catch {} }, lang)
+              const page = await ctx.newPage()
+              await page.goto("http://127.0.0.1:4096/", { waitUntil: "networkidle" }).catch(() => {})
+              await page.waitForTimeout(3000)
+              await page.locator('[data-component="server-connect-method"] button').first().click({ timeout: 8000 })
               await page.waitForTimeout(600)
               await page.locator("#server-connect-url").fill("http://127.0.0.1:4096")
               await page.locator("#server-connect-password").fill(pw)
               await page.locator('button[type="submit"]').last().click()
               await page.waitForTimeout(6000)
-            })
-            await step("project", async () => {
-              await page.getByText(L.addProject).first().click({ timeout: 8000 })
+              return page
+            }
+            // A desktop context opens the session the way the demo flow does; the phone context then just navigates to it.
+            let sessionUrl = ""
+            const desk = await b.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "dark", locale: "en-US" })
+            try {
+              const page = await init(desk)
+              await page.getByText(labels.addProject).first().click({ timeout: 10000 })
               const inp = page.locator("[role=dialog] input").first()
               await inp.fill("/tmp/proj")
               await page.waitForTimeout(1500)
               await page.locator("[role=dialog]").getByText("proj", { exact: true }).first().click({ timeout: 4000 })
-              await page.getByRole("button", { name: new RegExp(L.selectFolder) }).click({ timeout: 4000 })
-              await page.waitForTimeout(3500)
-            })
-            await step("session", async () => {
-              await page.getByText(L.newSession).first().click({ timeout: 6000 })
+              await page.getByRole("button", { name: new RegExp(labels.selectFolder) }).click({ timeout: 4000 })
               await page.waitForTimeout(3000)
-              // Phone: no hover, coarse pointer, 390x844.
-              const cdp = await ctx.newCDPSession(page)
-              await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "hover", value: "none" }, { name: "pointer", value: "coarse" }, { name: "any-pointer", value: "coarse" }] })
-              await page.setViewportSize({ width: 390, height: 844 })
-              await page.waitForTimeout(2000)
+              await page.getByText(labels.newSession).first().click({ timeout: 8000 })
+              await page.waitForTimeout(3000)
+              sessionUrl = page.url()
+            } catch (e) {
+              out.push(lang + " desktop setup FAILED " + String(e).slice(0, 200))
+            }
+            await desk.close()
+            out.push(lang + " session url: " + sessionUrl)
+            if (!sessionUrl.includes("/session/")) continue
+            const phone = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, colorScheme: "dark", locale: "en-US" })
+            const snap = async (tag) => { await page.screenshot({ path: `phone-${lang}-${tag}.png` }) }
+            const facts = async (tag) => {
+              const f = await page.evaluate(() => ({
+                bar: !!document.querySelector('[data-slot="composer-touch-bar"]'),
+                controls: [...document.querySelectorAll('[data-action="composer-submit"]')].map((el) => {
+                  const r = el.getBoundingClientRect()
+                  const cs = getComputedStyle(el)
+                  return {
+                    where: el.closest('[data-slot="composer-touch-bar"]') ? "touch-bar" : el.closest('[data-component="composer"]') ? "in-card" : "other",
+                    disabled: el.disabled === true,
+                    bg: cs.backgroundColor,
+                    opacity: cs.opacity,
+                    box: [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)],
+                  }
+                }),
+              }))
+              out.push(`${lang}/${tag}: ` + JSON.stringify(f))
+            }
+            let page
+            try {
+              page = await init(phone)
+              await page.goto(sessionUrl, { waitUntil: "networkidle" }).catch(() => {})
+              await page.waitForTimeout(4000)
+              await page.locator('[data-component="composer-editor"]').first().waitFor({ timeout: 15000 })
               await snap("1-empty")
               await facts("1-empty")
               await page.locator('[data-component="composer-editor"]').first().click({ timeout: 5000 })
-              await page.keyboard.type(L.text)
+              await page.keyboard.type(labels.text)
               await page.waitForTimeout(1200)
               await snap("2-typed")
               await facts("2-typed")
-              out.push(LANG + "/text: " + (await page.evaluate(() => (document.body.innerText || "").replace(/\n/g, " / ").slice(0, 400))))
-            })
-            await ctx.close()
+              out.push(lang + "/text: " + (await page.evaluate(() => (document.body.innerText || "").replace(/\n/g, " / ").slice(0, 300))))
+            } catch (e) {
+              out.push(lang + " phone FAILED " + String(e).slice(0, 250))
+              if (page) await snap("fail")
+            }
+            await phone.close()
           }
           await b.close()
           fs.writeFileSync("phone.log", out.join("\n") + "\n")
