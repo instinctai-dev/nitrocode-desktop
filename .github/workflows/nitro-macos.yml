@@ -14,7 +14,10 @@ permissions:
 
 env:
   OPENCODE_CHANNEL: latest
-  OPENCODE_VERSION: 2.4.6
+  # One version for every Nitro Code build: the CLI binary reports it and electron-builder stamps the
+  # packaged app with it, so it is the app version too. Bump it here, in the other nitro-* workflows
+  # and in packages/desktop/package.json together, or the app and the CLI drift apart again.
+  OPENCODE_VERSION: 2.4.8
 
 jobs:
   cli:
