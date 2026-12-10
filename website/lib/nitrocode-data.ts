@@ -87,6 +87,7 @@ export const COPY = {
     },
     hero: {
       kicker: 'AI Coding Agent · Free With No Subscription (Limited Time)',
+      brandLine: 'NitroCode AI',
       switchLangLabel: 'العربية',
       titleStart: 'Code Faster.',
       titleAccent: 'Build',
@@ -259,6 +260,7 @@ Add rate limiting to /api/auth/login and write tests`,
     },
     hero: {
       kicker: 'وكيل برمجة بالذكاء الاصطناعي · مجاني بدون اشتراك لفترة محدودة',
+      brandLine: 'نيترو كود · NitroCode AI',
       switchLangLabel: 'English (Original)',
       titleStart: 'برمج أسرع.',
       titleAccent: 'وابنِ',

@@ -45,3 +45,15 @@ jobs:
           projectId: nitro-code
           channelId: live
           entryPoint: website
+      # IndexNow tells Bing, Yandex and Seznam about the new URLs straight away.
+      # Bing's index is what several AI assistants search, so this is the free
+      # way to get a changed page noticed without waiting for a crawl.
+      - name: Ping IndexNow
+        run: |
+          KEY=$(cat public/indexnow-key.txt)
+          URLS=$(grep -o '<loc>[^<]*' public/sitemap.xml | sed 's|<loc>||')
+          LIST=$(printf '%s\n' $URLS | jq -R . | jq -s .)
+          curl -sS -o /dev/null -w 'IndexNow HTTP %{http_code}\n' -X POST 'https://api.indexnow.org/indexnow' \
+            -H 'Content-Type: application/json; charset=utf-8' \
+            --data "{\"host\":\"nitro-code.web.app\",\"key\":\"$KEY\",\"keyLocation\":\"https://nitro-code.web.app/$KEY.txt\",\"urlList\":$LIST}"
+        continue-on-error: true

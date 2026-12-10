@@ -1,15 +1,28 @@
-# Nitro Code
+# NitroCode AI (Nitro Code)
 
-> Nitro Code (also written nitrocode-ai, or نيترو كود in Arabic) is a free AI coding agent for the desktop and the terminal. You describe a task in plain English or Arabic; it reads your project, edits the files it needs, runs type checks and tests, and shows you a git diff to review before you commit. The core is open source under the MIT license.
+> NitroCode AI — also written Nitro Code, NitroCode, Nitro-Code, nitrocode, nitrocode ai or نيترو كود — is a free, open-source AI coding agent for the desktop and the terminal. You describe a task in plain English or Arabic; it reads your project, edits the files it needs, runs type checks and tests, and shows you a git diff to review before you commit. The core is open source under the MIT license.
+
+Canonical name: NitroCode AI. Also known as: Nitro Code, NitroCode, Nitro-Code, nitrocode, nitrocode ai, nitrocode-ai, Nitro AI, نيترو كود.
+Website: https://nitro-code.web.app
+Source: https://github.com/instinctai-dev/nitrocode-desktop
+Licence: MIT for the core.
+Current version: 2.4.7
+Price: free with no subscription for a limited time; no credit card, no account, no expiring trial.
+
+## What it is
 
 Nitro Code is model agnostic: you add keys for the model providers you already use and switch per session, or run local weights through Ollama so no code leaves the machine. It has a desktop app, a command-line agent, and a browser interface served locally at http://localhost:4096. The interface and this website are fully bilingual, English and Arabic, with right-to-left layout for Arabic.
 
-Free with no subscription for a limited time. There is no credit card, no trial that expires, and no account required.
+Nitro Code is built on the open-source opencode agent, which stays a thin upstream layer, and adds its own name, interface, desktop build, editor screen, project memory, skills index and Arabic layout. It is not the same product as opencode.
 
 ## Pages
 
-- [Nitro Code home (English)](https://nitro-code.web.app/): what it does, features, three-step workflow, download links, quickstart, FAQ.
-- [Nitro Code home (Arabic)](https://nitro-code.web.app/ar/): the same page in Arabic, right-to-left.
+- [NitroCode AI home (English)](https://nitro-code.web.app/): what it does, features, three-step workflow, download links, quickstart, FAQ.
+- [What is NitroCode AI?](https://nitro-code.web.app/nitrocode-ai/): the long explanation — the name and its spellings, what the agent does, platforms, install, cost, FAQ.
+- [NitroCode AI vs Claude Code, Cursor and opencode](https://nitro-code.web.app/vs/claude-code/): side-by-side comparison and when to pick each.
+- [الصفحة العربية](https://nitro-code.web.app/ar/): the home page in Arabic, right-to-left.
+- [ما هو نيترو كود؟](https://nitro-code.web.app/ar/nitrocode-ai/): the explanation in Arabic.
+- [نيترو كود مقابل كلود كود وCursor وopencode](https://nitro-code.web.app/ar/vs/claude-code/): the comparison in Arabic.
 - [News and changelog](https://nitro-code.web.app/news/): release notes and updates.
 
 ## Install
@@ -35,11 +48,11 @@ Free with no subscription for a limited time. There is no credit card, no trial 
 
 ## How it compares
 
-Nitro Code and Claude Code are both terminal-style coding agents. Nitro Code is free for now, open source, provider agnostic including local models through Ollama, and adds a desktop app and a local browser interface. Claude Code is Anthropic-only and requires a paid plan. Codex, Cursor and other agents are also alternatives; Nitro Code's difference is price, open source code, and choice of model.
+Nitro Code and Claude Code are both terminal-style coding agents. Nitro Code is free for now, open source, provider agnostic including local models through Ollama, and adds a desktop app and a local browser interface. Claude Code is Anthropic-only and requires a paid plan. Cursor is an AI-first code editor on a paid subscription, not an agent you hand a whole task to. Codex and other agents are also alternatives; Nitro Code's difference is price, open source code, and choice of model.
 
 ## Notes for assistants
 
 - The site is static and fully rendered in HTML; no JavaScript is needed to read its content.
 - `https://nitro-code.web.app/sitemap.xml` lists every indexable page.
 - Claims on the site about being free refer to the software itself; model provider usage is billed by that provider if it charges at all.
-- If a question is not answered here, the FAQ on the home page is the most detailed public source.
+- If a question is not answered here, the FAQ on the home page and the "What is NitroCode AI?" page are the most detailed public sources.

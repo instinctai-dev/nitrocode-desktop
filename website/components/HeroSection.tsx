@@ -65,6 +65,15 @@ export default function HeroSection({
           </p>
 
           <h1 className="mt-4 text-balance font-[family-name:var(--font-display)] text-[clamp(2.2rem,4.8vw,4.15rem)] font-extrabold leading-[1.08] tracking-tight text-white">
+            <span
+              className={
+                locale === "ar"
+                  ? "mb-2 block text-[clamp(1rem,1.7vw,1.35rem)] font-semibold text-[#E5192D]"
+                  : "mb-2 block text-[clamp(0.95rem,1.4vw,1.15rem)] font-semibold uppercase tracking-[0.22em] text-[#E5192D]"
+              }
+            >
+              {t.brandLine}
+            </span>
             {t.titleStart}
             <br />
             <span className="text-[#E5192D]">{t.titleAccent}</span>{' '}

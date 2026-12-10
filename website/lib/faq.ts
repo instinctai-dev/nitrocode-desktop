@@ -14,7 +14,7 @@ export const FAQ: Record<Locale, FaqItem[]> = {
   en: [
     {
       q: "What is Nitro Code?",
-      a: "Nitro Code (also written nitrocode-ai) is an AI coding agent for the desktop and the terminal. You describe a task in plain English or Arabic, and it reads your project, edits the files it needs, runs type checks and tests, and shows you a git diff to review before you commit.",
+      a: "Nitro Code, also written NitroCode, NitroCode AI, Nitro-Code, nitrocode, nitrocode ai or nitrocode-ai, is a free and open-source AI coding agent for the desktop and the terminal. You describe a task in plain English or Arabic, and it reads your project, edits the files it needs, runs type checks and tests, and shows you a git diff to review before you commit.",
     },
     {
       q: "Is Nitro Code free?",
@@ -27,6 +27,14 @@ export const FAQ: Record<Locale, FaqItem[]> = {
     {
       q: "Which AI models can I use?",
       a: "Nitro Code is model agnostic. Add keys for the providers you already use and switch per session, or point it at local weights through Ollama so nothing leaves your machine. No provider is hard-coded and there is no vendor lock-in.",
+    },
+    {
+      q: "Is Nitro Code the same as NitroCode AI, Nitro-Code or nitrocode?",
+      a: "Yes. Nitro Code, NitroCode, NitroCode AI, Nitro-Code, nitrocode, nitrocode ai, nitrocode-ai and نيترو كود all name the same product, the same download and the same site, nitro-code.web.app. The source is github.com/instinctai-dev/nitrocode-desktop.",
+    },
+    {
+      q: "Is Nitro Code a free alternative to Claude Code and Cursor?",
+      a: "It is a free alternative for the agent part of the job: describe a task, let it edit several files, run your tests and show you the diff. Unlike Claude Code it is not tied to one vendor's models, and unlike Cursor it is not an editor you work inside. Both of those are paid products; Nitro Code is free for now and MIT licensed.",
     },
     {
       q: "Is Nitro Code open source?",
@@ -65,6 +73,14 @@ export const FAQ: Record<Locale, FaqItem[]> = {
     {
       q: "أي نماذج ذكاء اصطناعي أستطيع استخدامها؟",
       a: "Nitro Code لا يرتبط بمزوّد واحد. أضف مفاتيح المزوّدين الذين تستخدمهم وبدّل بينهم في كل جلسة، أو شغّله على نماذج محلية عبر Ollama فلا يخرج أي كود من جهازك. لا يوجد احتكار لمزوّد بعينه.",
+    },
+    {
+      q: "هل نيترو كود هو نفسه NitroCode AI؟",
+      a: "نعم. Nitro Code وNitroCode وNitroCode AI وNitro-Code وnitrocode وnitrocode ai وnitrocode-ai ونيترو كود كلها نفس المنتج ونفس التحميل ونفس الموقع nitro-code.web.app، والكود على github.com/instinctai-dev/nitrocode-desktop.",
+    },
+    {
+      q: "هل فيه بديل مجاني لكلود كود وCursor؟",
+      a: "نيترو كود بديل مجاني لجزء الوكيل من الشغل: تكتب المهمة، وهو يعدّل عدة ملفات ويشغّل اختباراتك ويعرض عليك الفروق. الفرق عن كلود كود أنه مش مربوط بنماذج شركة واحدة، وعن Cursor أنه مش محرّر تعيش جواه. الاتنين منتجات مدفوعة، ونيترو كود مجاني دلوقتي ورخصته MIT.",
     },
     {
       q: "هل Nitro Code مفتوح المصدر؟",

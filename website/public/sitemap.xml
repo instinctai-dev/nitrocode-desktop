@@ -4,7 +4,7 @@
   xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://nitro-code.web.app/</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://nitro-code.web.app/" />
@@ -12,8 +12,26 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nitro-code.web.app/" />
   </url>
   <url>
+    <loc>https://nitro-code.web.app/nitrocode-ai/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nitro-code.web.app/nitrocode-ai/" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nitro-code.web.app/ar/nitrocode-ai/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nitro-code.web.app/nitrocode-ai/" />
+  </url>
+  <url>
+    <loc>https://nitro-code.web.app/vs/claude-code/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nitro-code.web.app/vs/claude-code/" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nitro-code.web.app/ar/vs/claude-code/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nitro-code.web.app/vs/claude-code/" />
+  </url>
+  <url>
     <loc>https://nitro-code.web.app/ar/</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://nitro-code.web.app/" />
@@ -21,8 +39,26 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nitro-code.web.app/" />
   </url>
   <url>
+    <loc>https://nitro-code.web.app/ar/nitrocode-ai/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nitro-code.web.app/nitrocode-ai/" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nitro-code.web.app/ar/nitrocode-ai/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nitro-code.web.app/nitrocode-ai/" />
+  </url>
+  <url>
+    <loc>https://nitro-code.web.app/ar/vs/claude-code/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nitro-code.web.app/vs/claude-code/" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nitro-code.web.app/ar/vs/claude-code/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nitro-code.web.app/vs/claude-code/" />
+  </url>
+  <url>
     <loc>https://nitro-code.web.app/news/</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>

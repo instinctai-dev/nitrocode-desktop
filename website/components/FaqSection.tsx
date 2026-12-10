@@ -43,6 +43,34 @@ export default function FaqSection({ locale }: FaqSectionProps) {
           ))}
         </dl>
 
+        <div className="mt-8 rounded-2xl border border-white/[0.08] bg-[#0A0B0F] p-5 text-sm text-[#A1A1AA] sm:p-6">
+          <p className="font-medium text-white">
+            {locale === "ar" ? "اقرأ المزيد" : "Go deeper"}
+          </p>
+          <ul className="mt-2 space-y-1.5">
+            <li>
+              <a
+                href={locale === "ar" ? "/ar/nitrocode-ai/" : "/nitrocode-ai/"}
+                className="text-[#FF5C6C] underline decoration-[#E5192D]/40 underline-offset-4 hover:text-white"
+              >
+                {locale === "ar"
+                  ? "ما هو نيترو كود (NitroCode AI)؟ — الشرح الكامل"
+                  : "What is NitroCode AI? — the full explanation"}
+              </a>
+            </li>
+            <li>
+              <a
+                href={locale === "ar" ? "/ar/vs/claude-code/" : "/vs/claude-code/"}
+                className="text-[#FF5C6C] underline decoration-[#E5192D]/40 underline-offset-4 hover:text-white"
+              >
+                {locale === "ar"
+                  ? "نيترو كود مقابل Claude Code وCursor وopencode"
+                  : "NitroCode AI vs Claude Code, Cursor and opencode"}
+              </a>
+            </li>
+          </ul>
+        </div>
+
         <p className="mt-8 text-xs leading-relaxed text-[#71717A]">
           {locale === "ar"
             ? `${brand} مشروع مفتوح المصدر. لو لقيت حاجة في الصفحة دي غير دقيقة، افتح Issue على GitHub وهيتم تصحيحها.`

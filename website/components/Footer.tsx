@@ -59,6 +59,18 @@ export default function Footer({ locale, onToggleLocale, localeHref }: FooterPro
             <a href="/news/" className="hover:text-white">
               {locale === "ar" ? "الأخبار" : "News"}
             </a>
+            <a
+              href={locale === "ar" ? "/ar/nitrocode-ai/" : "/nitrocode-ai/"}
+              className="hover:text-white"
+            >
+              {locale === "ar" ? "ما هو نيترو كود؟" : "What is NitroCode AI?"}
+            </a>
+            <a
+              href={locale === "ar" ? "/ar/vs/claude-code/" : "/vs/claude-code/"}
+              className="hover:text-white"
+            >
+              {locale === "ar" ? "مقابل Claude Code" : "vs Claude Code"}
+            </a>
 
             <a
               href={localeHref ?? "/"}
