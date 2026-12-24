@@ -183,7 +183,6 @@ const layer = Layer.effect(
     const global = yield* Global.Service
     const location = yield* Location.Service
     const store = yield* SessionStore.Service
-    const db = (yield* Database.Service).db
     const memory = new MemoryStore(path.join(global.config, "memory"))
 
     const read = (target: string, label: string) =>
@@ -210,8 +209,11 @@ const layer = Layer.effect(
         // Memory is written when it is next read: a finished session that is not in the store yet is
         // recorded here, once, and recall then sees it. This needs no lifecycle hook and cannot
         // double-record a session, because the store dedupes by session id.
+        // The database is looked up here, not when the layer is built: memory still works in a
+        // context that has no session store (tests, the CLI), where recall simply finds nothing.
         const recall = yield* Effect.gen(function* () {
           if (!recordingEnabled()) return [] as ReadonlyArray<Recall.Type>
+          const db = (yield* Database.Service).db
           const known = new Set(memory.readAll().map((record) => record.id))
           const finished = yield* store
             .list({
