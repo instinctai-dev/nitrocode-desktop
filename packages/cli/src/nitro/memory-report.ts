@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs"
+import { chmodSync, existsSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs"
 import path from "node:path"
 
 /** One recorded session, as packages/core/src/memory/recall.ts writes it. */
@@ -97,8 +97,13 @@ export function forget(config: string, id: string): boolean {
   if (kept.length === records.length) return false
   const file = memoryFile(config)
   const temporary = file + ".tmp"
-  writeFileSync(temporary, kept.map((record) => JSON.stringify(record) + "\n").join(""), "utf8")
+  // Memory is private: rewriting it must not loosen the file to the default umask.
+  writeFileSync(temporary, kept.map((record) => JSON.stringify(record) + "\n").join(""), {
+    encoding: "utf8",
+    mode: 0o600,
+  })
   renameSync(temporary, file)
+  if ((statSync(file).mode & 0o777) !== 0o600) chmodSync(file, 0o600)
   return true
 }
 

@@ -10,7 +10,7 @@
  * over the record text, which works for Arabic and English alike. Every string passes through
  * `redactSecrets` before it is stored, so a key pasted into chat never reaches disk.
  */
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs"
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { inspectSecrets, redactSecrets, type SecretFinding } from "./redact.js"
 
@@ -160,7 +160,33 @@ export function selectRelevant(
     .slice(0, limit)
 }
 
+/** Trims one record to MAX_RECORD_BYTES, keeping the fields recall actually uses. */
+export function bound(record: MemoryRecord): MemoryRecord {
+  let bounded = record
+  while (Buffer.byteLength(JSON.stringify(bounded)) > MAX_RECORD_BYTES) {
+    const summary = bounded.summary
+    const files = bounded.files
+    const queries = bounded.queries
+    if (summary.length > 0)
+      bounded = { ...bounded, summary: summary.slice(0, Math.max(0, summary.length - 200)) }
+    else if (files.length > 0) bounded = { ...bounded, files: files.slice(0, Math.max(0, files.length - 2)) }
+    else if (queries.length > 0) bounded = { ...bounded, queries: queries.slice(0, Math.max(0, queries.length - 1)) }
+    else bounded = { ...bounded, title: bounded.title.slice(0, 40), tags: [] }
+  }
+  return bounded
+}
+
 const MAX_BYTES = 8 * 1024 * 1024
+
+/** Memory is private: the folder is 0700 and the file 0600, on creation and on every rewrite. */
+const DIR_MODE = 0o700
+const FILE_MODE = 0o600
+
+/** One record may not exceed this, so a single enormous session cannot dominate the store. */
+export const MAX_RECORD_BYTES = 8 * 1024
+
+/** A record carrying a credential is not stored at all: redaction should have caught it already. */
+export type AppendResult = { readonly stored: boolean; readonly findings: SecretFinding[] }
 
 /** One JSONL file, one line per session, deduped by session id and compacted when it grows. */
 export class MemoryStore {
@@ -173,10 +199,27 @@ export class MemoryStore {
     return join(this.directory, "records.jsonl")
   }
 
-  append(record: MemoryRecord): void {
-    mkdirSync(this.directory, { recursive: true })
-    appendFileSync(this.file, JSON.stringify(record) + "\n", "utf8")
+  /**
+   * Writes one record. Fails closed: if the serialised record still looks like it carries a
+   * credential, nothing is written and the finding is returned so the caller can say so.
+   */
+  append(record: MemoryRecord): AppendResult {
+    const bounded = bound(record)
+    const line = JSON.stringify(bounded) + "\n"
+    const findings = inspectSecrets(line)
+    if (findings.length > 0) return { stored: false, findings }
+    mkdirSync(this.directory, { recursive: true, mode: DIR_MODE })
+    appendFileSync(this.file, line, { encoding: "utf8", mode: FILE_MODE })
+    this.harden()
     this.trimIfNeeded()
+    return { stored: true, findings: [] }
+  }
+
+  /** Makes an existing store private, for files written before this rule existed or by another tool. */
+  harden(): void {
+    if (!existsSync(this.file)) return
+    const mode = statSync(this.file).mode & 0o777
+    if (mode !== FILE_MODE) chmodSync(this.file, FILE_MODE)
   }
 
   readAll(): MemoryRecord[] {
@@ -226,8 +269,13 @@ export class MemoryStore {
 
   private write(records: MemoryRecord[]): void {
     const temporary = this.file + ".tmp"
-    writeFileSync(temporary, records.map((record) => JSON.stringify(record) + "\n").join(""), "utf8")
+    mkdirSync(this.directory, { recursive: true, mode: DIR_MODE })
+    writeFileSync(temporary, records.map((record) => JSON.stringify(bound(record)) + "\n").join(""), {
+      encoding: "utf8",
+      mode: FILE_MODE,
+    })
     renameSync(temporary, this.file)
+    this.harden()
   }
 
   private trimIfNeeded(): void {

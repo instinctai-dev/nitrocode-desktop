@@ -4,8 +4,10 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { describeFindings, hasSecret, inspectSecrets } from "../src/memory/redact.js"
 import {
+  bound,
   buildRecord,
   inspectMessages,
+  MAX_RECORD_BYTES,
   MemoryStore,
   recordingEnabled,
   redactSecrets,
@@ -225,5 +227,57 @@ describe("opt out", () => {
     expect(recordingEnabled({ NITRO_MEMORY: "off" })).toBe(false)
     expect(recordingEnabled({ NITRO_MEMORY: "OFF" })).toBe(false)
     expect(recordingEnabled({ NITRO_MEMORY: "0" })).toBe(false)
+  })
+})
+
+describe("store hardening", () => {
+  const mode = (path: string) => require("node:fs").statSync(path).mode & 0o777
+
+  test("the store is private: 0600 file in a 0700 folder", () => {
+    const root = mkdtempSync(join(tmpdir(), "nitro-memory-"))
+    const directory = join(root, "memory")
+    const store = new MemoryStore(directory)
+    expect(store.append(record("a", "2026-12-18T10:00:00.000Z", "one", "first")).stored).toBe(true)
+    expect(mode(store.file)).toBe(0o600)
+    expect(mode(directory)).toBe(0o700)
+  })
+
+  test("a loose file is tightened on the next write", () => {
+    const directory = mkdtempSync(join(tmpdir(), "nitro-memory-"))
+    const store = new MemoryStore(directory)
+    store.append(record("a", "2026-12-18T10:00:00.000Z", "one", "first"))
+    require("node:fs").chmodSync(store.file, 0o644)
+    store.append(record("b", "2026-12-19T10:00:00.000Z", "two", "second"))
+    expect(mode(store.file)).toBe(0o600)
+  })
+
+  test("a record that still carries a credential is not stored at all", () => {
+    const directory = mkdtempSync(join(tmpdir(), "nitro-memory-"))
+    const store = new MemoryStore(directory)
+    const key = fake("sk-proj-", "abcdefghijklmnop123456")
+    const dirty = { ...record("dirty", "2026-12-20T10:00:00.000Z", "leak", "key " + key) }
+    const result = store.append(dirty)
+    expect(result.stored).toBe(false)
+    expect(result.findings.length).toBeGreaterThan(0)
+    expect(store.readAll()).toHaveLength(0)
+  })
+
+  test("an oversized record is trimmed, and still readable", () => {
+    const huge = record("big", "2026-12-21T10:00:00.000Z", "big", "x".repeat(40_000))
+    expect(Buffer.byteLength(JSON.stringify(bound(huge)))).toBeLessThanOrEqual(MAX_RECORD_BYTES)
+    const directory = mkdtempSync(join(tmpdir(), "nitro-memory-"))
+    const store = new MemoryStore(directory)
+    expect(store.append(huge).stored).toBe(true)
+    expect(store.readAll()).toHaveLength(1)
+    expect(store.stats().bytes).toBeLessThanOrEqual(MAX_RECORD_BYTES + 1)
+  })
+
+  test("forget keeps the file private", () => {
+    const directory = mkdtempSync(join(tmpdir(), "nitro-memory-"))
+    const store = new MemoryStore(directory)
+    store.append(record("a", "2026-12-18T10:00:00.000Z", "one", "first"))
+    store.append(record("b", "2026-12-19T10:00:00.000Z", "two", "second"))
+    expect(store.forget("a")).toBe(true)
+    expect(mode(store.file)).toBe(0o600)
   })
 })
