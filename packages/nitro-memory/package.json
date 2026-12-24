@@ -1,9 +1,0 @@
-{
-  "name": "@nitro/memory",
-  "version": "0.1.0",
-  "private": true,
-  "type": "module",
-  "description": "Permanent cross-session memory for Nitro Code: index past sessions, recall the relevant ones, never store a secret.",
-  "exports": { ".": "./src/index.ts" },
-  "scripts": { "test": "bun test" }
-}
