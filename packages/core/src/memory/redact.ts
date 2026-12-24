@@ -74,3 +74,16 @@ export function describeFindings(findings: SecretFinding[]): string {
   const kinds = [...new Set(findings.map((finding) => finding.kind))].join(", ")
   return `${total} credential${total === 1 ? "" : "s"} found (${kinds}) and kept out of memory`
 }
+
+/**
+ * A line for the person, when their own message looks like it carries a credential. It names the
+ * kinds and the count and never repeats the value, and it changes nothing: the message is stored as
+ * typed, because rewriting someone's own words is worse than telling them.
+ */
+export function secretWarning(text: string): string | undefined {
+  const findings = inspectSecrets(text)
+  if (findings.length === 0) return undefined
+  const total = findings.reduce((sum, finding) => sum + finding.count, 0)
+  const kinds = [...new Set(findings.map((finding) => finding.kind))].join(", ")
+  return `This message looks like it carries ${total === 1 ? "a credential" : `${total} credentials`} (${kinds}). It is saved in this session exactly as you typed it and was not changed; revoke it if you did not mean to paste it.`
+}

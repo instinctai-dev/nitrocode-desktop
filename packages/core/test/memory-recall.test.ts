@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { appendFileSync, mkdtempSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { describeFindings, hasSecret, inspectSecrets } from "../src/memory/redact.js"
+import { describeFindings, hasSecret, inspectSecrets, secretWarning } from "../src/memory/redact.js"
 import {
   bound,
   buildRecord,
@@ -279,5 +279,24 @@ describe("store hardening", () => {
     store.append(record("b", "2026-12-19T10:00:00.000Z", "two", "second"))
     expect(store.forget("a")).toBe(true)
     expect(mode(store.file)).toBe(0o600)
+  })
+})
+
+describe("secret warning", () => {
+  test("names the kinds and never repeats the value", () => {
+    const key = fake("ghp_", "abcdefghijklmnopqrstuvwxyz0123456789")
+    const warning = secretWarning("here is my token " + key)
+    expect(warning).toContain("credential")
+    expect(warning).toContain("github-token")
+    expect(warning).not.toContain(key)
+    expect(warning).toContain("exactly as you typed it")
+  })
+
+  test("counts more than one, and stays quiet on a clean message", () => {
+    const key = fake("sk-proj-", "abcdefghijklmnop123456")
+    const warning = secretWarning("key " + key + " and password=hunter2")
+    expect(warning).toContain("2 credentials")
+    expect(warning).not.toContain("hunter2")
+    expect(secretWarning("make the build faster")).toBeUndefined()
   })
 })
