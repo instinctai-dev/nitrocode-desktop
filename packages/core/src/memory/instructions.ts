@@ -227,7 +227,9 @@ const layer = Layer.effect(
             })
             .pipe(Effect.orElseSucceed(() => [] as Session.Info[]))
           const pending = finished
-            .filter((session) => session.id !== input.sessionID && session.title !== undefined && !known.has(session.id))
+            // No title filter: a non-interactive `nitro run` session may never get one, and the
+            // record builder already falls back to the first ask. This was why nothing was ever recorded.
+            .filter((session) => session.id !== input.sessionID && !known.has(session.id))
             .slice(0, CATCH_UP)
           for (const session of pending) {
             const messages = yield* SessionHistory.load(db, session.id, "latest").pipe(
