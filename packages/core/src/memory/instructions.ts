@@ -251,7 +251,9 @@ const layer = Layer.effect(
           return selectRelevant(memory.readAll(), query, { limit: RECALL_LIMIT }).map(
             (entry): Recall.Type => entry.record,
           )
-        }).pipe(Effect.orElseSucceed(() => [] as ReadonlyArray<Recall.Type>))
+        // catchAllCause, not orElseSucceed: a missing database is a defect, not a typed failure, and
+        // memory must never be able to break a session that has no session store.
+        }).pipe(Effect.catchAllCause(() => Effect.succeed([] as ReadonlyArray<Recall.Type>)))
         const value: Value = {
           files,
           ...(last === undefined ? {} : { last }),
