@@ -103,6 +103,10 @@ jobs:
         working-directory: packages/cli
         run: set -o pipefail; bun test test/debug-redact.test.ts 2>&1 | tail -20
 
+      - name: CLI config-write tests
+        working-directory: packages/cli
+        run: set -o pipefail; bun test test/mcp-add.test.ts 2>&1 | tail -20
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
