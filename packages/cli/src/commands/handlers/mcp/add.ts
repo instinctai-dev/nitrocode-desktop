@@ -1,6 +1,6 @@
 import { EOL } from "node:os"
 import path from "node:path"
-import { readFile, stat, writeFile } from "node:fs/promises"
+import { readFile, rename, stat, writeFile } from "node:fs/promises"
 import { Effect, Option } from "effect"
 import { applyEdits, modify } from "jsonc-parser"
 import { Global } from "@opencode/util/global"
@@ -64,5 +64,11 @@ async function write(configPath: string, name: string, server: unknown) {
   const edits = modify(text, ["mcp", "servers", name], server, {
     formattingOptions: { tabSize: 2, insertSpaces: true },
   })
-  await writeFile(configPath, applyEdits(text, edits))
+  // The config file holds provider keys and MCP headers, so it is written private, through a
+  // temporary file, exactly like the plugin handlers do. Writing it in place also risked leaving a
+  // half-written config behind if the process died mid-write.
+  const updated = applyEdits(text, edits)
+  const temporary = configPath + ".tmp"
+  await writeFile(temporary, updated.endsWith("\n") ? updated : updated + "\n", { mode: 0o600 })
+  await rename(temporary, configPath)
 }
