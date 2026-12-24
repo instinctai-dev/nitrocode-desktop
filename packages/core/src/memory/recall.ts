@@ -12,7 +12,7 @@
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
-import { redactSecrets } from "./redact.js"
+import { inspectSecrets, redactSecrets, type SecretFinding } from "./redact.js"
 
 export interface Message {
   role: string
@@ -253,4 +253,24 @@ export function renderMemoryBlock(records: MemoryRecord[], options: { budget?: n
   return lines.length > 1 ? lines.join("\n") : ""
 }
 
-export { redactSecrets, hasSecret } from "./redact.js"
+/** Off switch, so recording can be turned off without deleting anything already stored. */
+export function recordingEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  const value = (env.NITRO_MEMORY ?? "").trim().toLowerCase()
+  return !(value === "off" || value === "0" || value === "false" || value === "no")
+}
+
+/**
+ * What a message would leak into memory, for a caller that wants to warn the person.
+ * Counts and kinds only: the secret itself is never returned.
+ */
+export function inspectMessages(messages: Message[]): SecretFinding[] {
+  const merged = new Map<string, number>()
+  for (const message of messages) {
+    for (const finding of inspectSecrets(message.text)) {
+      merged.set(finding.kind, (merged.get(finding.kind) ?? 0) + finding.count)
+    }
+  }
+  return [...merged.entries()].map(([kind, count]) => ({ kind, count }) as SecretFinding)
+}
+
+export { redactSecrets, hasSecret, inspectSecrets, describeFindings, type SecretFinding, type SecretKind } from "./redact.js"

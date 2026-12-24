@@ -2,10 +2,12 @@ import { describe, expect, test } from "bun:test"
 import { appendFileSync, mkdtempSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { hasSecret } from "../src/memory/redact.js"
+import { describeFindings, hasSecret, inspectSecrets } from "../src/memory/redact.js"
 import {
   buildRecord,
+  inspectMessages,
   MemoryStore,
+  recordingEnabled,
   redactSecrets,
   renderMemoryBlock,
   selectRelevant,
@@ -185,5 +187,43 @@ describe("prompt block", () => {
     expect(block).toContain("Build failure")
     expect(renderMemoryBlock(records, { budget: 120 }).length).toBeLessThanOrEqual(120)
     expect(renderMemoryBlock([])).toBe("")
+  })
+})
+
+describe("secret report", () => {
+  test("names the kinds it found and never repeats the value", () => {
+    const key = fake("sk-proj-", "abcdefghijklmnop123456")
+    const findings = inspectSecrets("my key is " + key + " and password=hunter2")
+    const kinds = findings.map((finding) => finding.kind)
+    expect(kinds).toContain("api-key")
+    expect(kinds).toContain("assigned-secret")
+    expect(JSON.stringify(findings)).not.toContain(key)
+    expect(JSON.stringify(findings)).not.toContain("hunter2")
+    expect(describeFindings(findings)).toContain("kept out of memory")
+  })
+
+  test("a clean message reports nothing", () => {
+    expect(inspectSecrets("make the build faster")).toEqual([])
+    expect(describeFindings([])).toBe("")
+  })
+
+  test("messages are inspected together, counted per kind", () => {
+    const key = fake("ghp_", "abcdefghijklmnopqrstuvwxyz0123456789")
+    const findings = inspectMessages([
+      { role: "user", text: "token " + key },
+      { role: "assistant", text: "use the same " + key },
+      { role: "user", text: "thanks" },
+    ])
+    expect(findings).toEqual([{ kind: "github-token", count: 2 }])
+  })
+})
+
+describe("opt out", () => {
+  test("recording is on unless it was turned off", () => {
+    expect(recordingEnabled({})).toBe(true)
+    expect(recordingEnabled({ NITRO_MEMORY: "on" })).toBe(true)
+    expect(recordingEnabled({ NITRO_MEMORY: "off" })).toBe(false)
+    expect(recordingEnabled({ NITRO_MEMORY: "OFF" })).toBe(false)
+    expect(recordingEnabled({ NITRO_MEMORY: "0" })).toBe(false)
   })
 })
