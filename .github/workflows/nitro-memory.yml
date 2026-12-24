@@ -99,6 +99,10 @@ jobs:
           echo "== after forget"
           timeout 300 /tmp/keep/nitro memory stats 2>&1 | tail -8
 
+      - name: CLI redaction tests
+        working-directory: packages/cli
+        run: set -o pipefail; bun test test/debug-redact.test.ts 2>&1 | tail -20
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
