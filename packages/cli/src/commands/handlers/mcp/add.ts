@@ -1,8 +1,8 @@
 import { EOL } from "node:os"
 import path from "node:path"
-import { readFile, stat, writeFile } from "node:fs/promises"
+import { stat } from "node:fs/promises"
+import { writeServer } from "./write"
 import { Effect, Option } from "effect"
-import { applyEdits, modify } from "jsonc-parser"
 import { Global } from "@opencode/util/global"
 import { Commands } from "../../commands"
 import { Runtime } from "../../../framework/runtime"
@@ -57,12 +57,5 @@ export async function resolveConfigPath(directory: string) {
 }
 
 async function write(configPath: string, name: string, server: unknown) {
-  const text = await readFile(configPath, "utf8").catch((error) => {
-    if (typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT") return "{}"
-    throw error
-  })
-  const edits = modify(text, ["mcp", "servers", name], server, {
-    formattingOptions: { tabSize: 2, insertSpaces: true },
-  })
-  await writeFile(configPath, applyEdits(text, edits))
+  return writeServer(configPath, name, server)
 }

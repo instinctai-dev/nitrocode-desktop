@@ -2,7 +2,7 @@ export * as MemoryInstructions from "./instructions.js"
 
 import path from "path"
 import { createPatch } from "diff"
-import { Context, DateTime, Effect, Layer, Schema } from "effect"
+import { Context, DateTime, Effect, Layer, Option, Schema } from "effect"
 import { makeLocationNode } from "@opencode/util/effect/app-node"
 import { FSUtil } from "@opencode/util/fs-util"
 import { Global } from "@opencode/util/global"
@@ -10,6 +10,11 @@ import { Instructions } from "../instructions/index.js"
 import { Location } from "../location.js"
 import { AbsolutePath } from "../schema.js"
 import { SessionStore } from "../session/store.js"
+import { Database } from "../database/database.js"
+import type { SessionMessage } from "../session/message.js"
+import { SessionHistory } from "../session/history.js"
+import { SessionRecentText } from "../session/recent-text.js"
+import { buildRecord, MemoryStore, recordingEnabled, renderMemoryBlock, selectRelevant } from "./recall.js"
 import type { Session } from "@opencode/schema/session"
 
 /**
@@ -47,7 +52,24 @@ const Last = Schema.Struct({
 })
 type Last = typeof Last.Type
 
-const Value = Schema.Struct({ files: Files, last: Schema.optional(Last) })
+/** A past session, in the shape recall stores it. */
+const Recall = Schema.Struct({
+  id: Schema.String,
+  ts: Schema.String,
+  project: Schema.String,
+  title: Schema.String,
+  summary: Schema.String,
+  tags: Schema.Array(Schema.String),
+  files: Schema.Array(Schema.String),
+  queries: Schema.Array(Schema.String),
+})
+const Recalls = Schema.Array(Recall)
+
+/** How many past sessions one prompt may carry, and how many finished sessions are caught up per load. */
+const RECALL_LIMIT = 3
+const CATCH_UP = 2
+
+const Value = Schema.Struct({ files: Files, last: Schema.optional(Last), recall: Schema.optional(Recalls) })
 type Value = typeof Value.Type
 
 const GUIDANCE = [
@@ -87,6 +109,7 @@ const render = (value: Value) =>
     "You keep a memory in plain markdown files so work survives across sessions. What follows was written in earlier sessions; rely on it unless the user, the code or a newer instruction says otherwise.",
     ...value.files.map(block),
     ...(value.last === undefined ? [] : [lastBlock(value.last)]),
+    ...(value.recall === undefined || value.recall.length === 0 ? [] : [renderMemoryBlock(value.recall)]),
     GUIDANCE,
   ].join("\n\n")
 
@@ -160,6 +183,7 @@ const layer = Layer.effect(
     const global = yield* Global.Service
     const location = yield* Location.Service
     const store = yield* SessionStore.Service
+    const memory = new MemoryStore(path.join(global.config, "memory"))
 
     const read = (target: string, label: string) =>
       fs.readFileStringSafe(target).pipe(
@@ -181,11 +205,68 @@ const layer = Layer.effect(
           { concurrency: "unbounded" },
         )).flatMap((file) => (file === undefined ? [] : [file]))
         const last = yield* lastSession(store, location.project.directory, input.sessionID)
-        const value: Value = last === undefined ? { files } : { files, last }
+
+        // Memory is written when it is next read: a finished session that is not in the store yet is
+        // recorded here, once, and recall then sees it. This needs no lifecycle hook and cannot
+        // double-record a session, because the store dedupes by session id.
+        // The database is looked up here, not when the layer is built: memory still works in a
+        // context that has no session store (tests, the CLI), where recall simply finds nothing.
+        const recall = yield* Effect.gen(function* () {
+          if (!recordingEnabled()) return [] as ReadonlyArray<Recall.Type>
+          const database = Option.getOrUndefined(yield* Effect.serviceOption(Database.Service))
+          if (database === undefined) return [] as ReadonlyArray<Recall.Type>
+          const db = database.db
+          const known = new Set(memory.readAll().map((record) => record.id))
+          const finished = yield* store
+            .list({
+              directory: AbsolutePath.make(location.project.directory),
+              parentID: null,
+              archived: false,
+              order: "desc",
+              limit: LAST_SESSIONS,
+            })
+            .pipe(Effect.orElseSucceed(() => [] as Session.Info[]))
+          const pending = finished
+            // No title filter: a non-interactive `nitro run` session may never get one, and the
+            // record builder already falls back to the first ask. This was why nothing was ever recorded.
+            .filter((session) => session.id !== input.sessionID && !known.has(session.id))
+            .slice(0, CATCH_UP)
+          for (const session of pending) {
+            const messages = yield* SessionHistory.load(db, session.id, "latest").pipe(
+              Effect.orElseSucceed(() => [] as SessionMessage.Info[]),
+            )
+            memory.append(
+              buildRecord({
+                sessionID: session.id,
+                title: session.title,
+                directory: location.project.directory,
+                updated: DateTime.toEpochMillis(session.time.updated),
+                messages: messages
+                  .map((message) => ({ role: message.type, text: SessionRecentText.messageToText(message) }))
+                  .filter((message) => message.text.length > 0),
+              }),
+            )
+          }
+          const asked = yield* SessionHistory.firstUserMessage(db, input.sessionID).pipe(
+            Effect.orElseSucceed(() => undefined),
+          )
+          const query = asked?.text ?? ""
+          if (query.trim().length === 0) return [] as ReadonlyArray<Recall.Type>
+          return selectRelevant(memory.readAll(), query, { limit: RECALL_LIMIT }).map(
+            (entry): Recall.Type => entry.record,
+          )
+        // catchAllCause, not orElseSucceed: a missing database is a defect, not a typed failure, and
+        // memory must never be able to break a session that has no session store.
+        }).pipe(Effect.catchCause(() => Effect.succeed([] as ReadonlyArray<Recall.Type>)))
+        const value: Value = {
+          files,
+          ...(last === undefined ? {} : { last }),
+          ...(recall.length === 0 ? {} : { recall: [...recall] }),
+        }
         return Instructions.make<Value>({
           key: Instructions.Key.make("nitro/memory"),
           codec: Schema.toCodecJson(Value),
-          read: Effect.succeed(files.length === 0 && last === undefined ? Instructions.removed : value),
+          read: Effect.succeed(files.length === 0 && last === undefined && recall.length === 0 ? Instructions.removed : value),
           render: {
             initial: render,
             changed,

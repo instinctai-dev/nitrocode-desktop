@@ -26,6 +26,7 @@ import { SessionExecution } from "./execution.js"
 import { SessionInbox } from "./inbox.js"
 import { SessionMessage } from "./message.js"
 import { SessionPrompt } from "./prompt.js"
+import { secretWarning } from "../memory/redact.js"
 import { CodeModeRepl } from "../codemode/repl.js"
 import { SessionRevert } from "./revert.js"
 import { SessionShell } from "./shell.js"
@@ -172,6 +173,10 @@ export const make = Effect.fn("Session.make")(function* () {
         Effect.gen(function* () {
           const session = yield* get(sessionID)
           yield* requireOpen(session)
+          // Tell the person, without changing a word of what they typed, when their message looks
+          // like it carries a key. It is their transcript; the warning is the whole of the fix.
+          const notice = secretWarning(input.text)
+          if (notice !== undefined) yield* Effect.logWarning(notice)
           const messageID = input.id ?? SessionMessage.ID.create()
           const admitted = yield* Effect.gen(function* () {
             const existing = yield* admission.reconcile({
