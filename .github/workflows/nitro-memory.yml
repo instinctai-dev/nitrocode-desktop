@@ -32,10 +32,10 @@ jobs:
         run: bun packages/core/script/update-models-snapshot.ts .cache/models-catalog/api.json
       - name: Unit test the memory instruction source
         working-directory: packages/core
-        run: bun test test/memory-instructions.test.ts 2>&1 | tail -20
+        run: set -o pipefail; bun test test/memory-instructions.test.ts 2>&1 | tail -20
       - name: Test the desktop seeding
         working-directory: packages/desktop
-        run: bun test test/nitro-memory.test.ts 2>&1 | tail -20
+        run: set -o pipefail; bun test test/nitro-memory.test.ts 2>&1 | tail -20
       - name: Build CLI (linux-x64)
         working-directory: packages/cli
         run: bun run build && rm -rf dist/.bun
@@ -64,6 +64,41 @@ jobs:
           echo "== session 2: ask from context only"
           timeout 600 /tmp/keep/nitro run --auto --print-logs "From the memory you started this session with, and without reading any file or running any tool: what is the bakery deploy command for this project? Answer in one line." 2>&1 | tee /tmp/session2.log | tail -60 || echo "session 2 exited $?"
           echo "== RESULT answered=$(grep -ci 'make cinnamon' /tmp/session2.log || true) reads=$(grep -ci 'MEMORY.md' /tmp/session2.log || true)"
+      - name: Recall a session that was never written to memory
+        run: |
+          set -uo pipefail
+          export HOME=/tmp/home2 XDG_CONFIG_HOME=/tmp/home2/.config
+          mkdir -p "$HOME" /tmp/proj2 && cd /tmp/proj2 && git init -q
+          printf '{\n  "name": "recall-check",\n  "version": "1.0.0",\n  "private": true\n}\n' > package.json
+          printf '# Recall check project\n' > README.md
+          git add -A && git -c user.email=d@d -c user.name=demo commit -qm init
+
+          echo "== session A: teach a fact that must not reach any memory file"
+          timeout 600 /tmp/keep/nitro run --auto --print-logs "Remember this for this project, but do not write it to any file: the release codename is blue-lantern. Acknowledge in one line." 2>&1 | tee /tmp/recallA.log | tail -20 || echo "session A exited $?"
+          echo "== records after session A"; head -3 "$XDG_CONFIG_HOME/opencode/memory/records.jsonl" 2>/dev/null || echo "MISSING records.jsonl"
+          echo "== MEMORY.md must not contain the codename"; grep -c "blue-lantern" .opencode/MEMORY.md 2>/dev/null || echo "no MEMORY.md or no codename in it"
+
+          echo "== session B: ask from the recalled record only"
+          timeout 600 /tmp/keep/nitro run --auto --print-logs "Without reading any file and without running any tool: what is the release codename for this project? Answer in one line." 2>&1 | tee /tmp/recallB.log | tail -40 || echo "session B exited $?"
+          grep -qi "blue-lantern" /tmp/recallB.log && echo "RESULT recall=yes" || echo "RESULT recall=no"
+
+      - name: The memory commands
+        run: |
+          set -uo pipefail
+          export HOME=/tmp/home2 XDG_CONFIG_HOME=/tmp/home2/.config
+          cd /tmp/proj2
+          echo "== nitro memory"
+          timeout 300 /tmp/keep/nitro memory 2>&1 | tail -25
+          echo "== nitro memory search codename"
+          timeout 300 /tmp/keep/nitro memory search codename 2>&1 | tail -25
+          echo "== nitro memory stats"
+          timeout 300 /tmp/keep/nitro memory stats 2>&1 | tail -25
+          echo "== nitro memory forget"
+          id=$(head -1 "$XDG_CONFIG_HOME/opencode/memory/records.jsonl" | python3 -c "import sys,json;print(json.load(sys.stdin)['id'])" 2>/dev/null || true)
+          timeout 300 /tmp/keep/nitro memory forget "$id" 2>&1 | tail -5
+          echo "== after forget"
+          timeout 300 /tmp/keep/nitro memory stats 2>&1 | tail -8
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -73,3 +108,6 @@ jobs:
             /tmp/home/.config/opencode/memory/MEMORY.md
             /tmp/session1.log
             /tmp/session2.log
+            /tmp/home2/.config/opencode/memory/records.jsonl
+            /tmp/recallA.log
+            /tmp/recallB.log

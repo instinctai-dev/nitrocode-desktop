@@ -263,6 +263,26 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
         }),
       ],
     }),
+    Spec.make("memory", {
+      description: "What Nitro Code remembers from earlier sessions",
+      commands: [
+        Spec.make("search", {
+          description: "Find past sessions about something",
+          params: {
+            query: Argument.String("query").pipe(Argument.withDescription("what to look for")),
+          },
+        }),
+        Spec.make("forget", {
+          description: "Forget one session by id",
+          params: {
+            id: Argument.String("id").pipe(Argument.withDescription("session id, shown by memory")),
+          },
+        }),
+        Spec.make("stats", {
+          description: "How much memory is stored, and where",
+        }),
+      ],
+    }),
     Spec.make("mcp", {
       description: "Manage MCP (Model Context Protocol) servers",
       commands: [
