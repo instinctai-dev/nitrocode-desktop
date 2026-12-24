@@ -68,6 +68,8 @@ export function buildRecord(input: {
   const users = input.messages
     .filter((message) => message.role === "user")
     .map((message) => redactSecrets(message.text).replace(/\s+/g, " ").trim())
+    // Session text arrives labelled ("[User]: ..."), which reads as noise in a title or summary.
+    .map((text) => text.replace(/^\[(?:User|Assistant)\]:\s*/i, ""))
     .filter(Boolean)
 
   const first = users[0] ?? ""
