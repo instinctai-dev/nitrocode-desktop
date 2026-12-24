@@ -2,7 +2,7 @@ export * as MemoryInstructions from "./instructions.js"
 
 import path from "path"
 import { createPatch } from "diff"
-import { Context, DateTime, Effect, Layer, Schema } from "effect"
+import { Context, DateTime, Effect, Layer, Option, Schema } from "effect"
 import { makeLocationNode } from "@opencode/util/effect/app-node"
 import { FSUtil } from "@opencode/util/fs-util"
 import { Global } from "@opencode/util/global"
@@ -213,7 +213,9 @@ const layer = Layer.effect(
         // context that has no session store (tests, the CLI), where recall simply finds nothing.
         const recall = yield* Effect.gen(function* () {
           if (!recordingEnabled()) return [] as ReadonlyArray<Recall.Type>
-          const db = (yield* Database.Service).db
+          const database = Option.getOrUndefined(yield* Effect.serviceOption(Database.Service))
+          if (database === undefined) return [] as ReadonlyArray<Recall.Type>
+          const db = database.db
           const known = new Set(memory.readAll().map((record) => record.id))
           const finished = yield* store
             .list({
@@ -253,7 +255,7 @@ const layer = Layer.effect(
           )
         // catchAllCause, not orElseSucceed: a missing database is a defect, not a typed failure, and
         // memory must never be able to break a session that has no session store.
-        }).pipe(Effect.catchAllCause(() => Effect.succeed([] as ReadonlyArray<Recall.Type>)))
+        }).pipe(Effect.catchCause(() => Effect.succeed([] as ReadonlyArray<Recall.Type>)))
         const value: Value = {
           files,
           ...(last === undefined ? {} : { last }),
