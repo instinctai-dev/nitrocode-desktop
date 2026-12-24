@@ -5424,19 +5424,6 @@ pub struct ModelVariant {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
-pub struct ModelSpeed {
-    pub base: String,
-    pub id: String,
-    pub faster: bool,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
-pub struct ModelInfoExperimental {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub speed: Option<ModelSpeed>,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct ModelInfoTime {
     #[serde(serialize_with = "crate::ser::number")]
     pub released: f64,
@@ -5513,8 +5500,6 @@ pub struct ModelInfo {
     pub body: Option<IndexMap<String, serde_json::Value>>,
     pub capabilities: ModelCapabilities,
     pub variants: Vec<ModelVariant>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub experimental: Option<ModelInfoExperimental>,
     pub time: ModelInfoTime,
     pub cost: Vec<ModelCost>,
     pub status: ModelInfoStatus,
@@ -11090,6 +11075,7 @@ string_type!(BlobListCursor, "`Blob.ListCursor`");
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct ExperimentalBlobListInput {
     pub session_id: Option<SessionID>,
+    pub mime: Option<String>,
     pub limit: Option<i64>,
     pub cursor: Option<BlobListCursor>,
 }
@@ -11253,6 +11239,8 @@ pub struct AutomationTargetObject {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct AutomationTargetObject2 {
     pub subagent: AgentID,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
 }
 
 /// `Automation.Target`
@@ -11476,6 +11464,8 @@ pub struct AutomationInfo {
     #[serde(rename = "lastOutput", default, skip_serializing_if = "Option::is_none")]
     pub last_output: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub running: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub state: Option<serde_json::Value>,
     pub time: BlobImageTime,
 }
@@ -11545,17 +11535,33 @@ literal_enum! {
 /// `Artifact.Capability`
 ArtifactCapability {
     Static => "static",
+    Spa => "spa",
     ServerCode => "server-code",
     Sqlite => "sqlite",
+    Kv => "kv",
+    Blob => "blob",
+    Cron => "cron",
     DurableObjects => "durable-objects",
 }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+literal_enum! {
+/// `Artifact.Visibility`
+ArtifactVisibility {
+    Local => "local",
+    Private => "private",
+    Public => "public",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ArtifactProvider {
     pub id: String,
     pub name: String,
     pub capabilities: Vec<ArtifactCapability>,
+    pub audiences: Vec<ArtifactVisibility>,
+    #[serde(rename = "defaultAudience")]
+    pub default_audience: ArtifactVisibility,
     pub default: bool,
 }
 
@@ -11594,6 +11600,8 @@ pub struct ArtifactInfo {
     pub title: String,
     pub entry: String,
     pub url: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub visibility: Option<ArtifactVisibility>,
     pub time: ArtifactTime,
 }
 
@@ -11611,6 +11619,7 @@ pub struct ExperimentalArtifactsCreateInput {
     pub files: IndexMap<String, String>,
     pub entry: Option<String>,
     pub provider: Option<String>,
+    pub visibility: Option<ArtifactVisibility>,
     pub session_id: Option<SessionID>,
 }
 
@@ -11627,13 +11636,22 @@ pub struct ExperimentalArtifactsGetInput {
     pub location: Option<LocationQueryInput>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+literal_enum! {
+ArtifactContentSource {
+    Live => "live",
+    Snapshot => "snapshot",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ArtifactContent {
     pub info: ArtifactInfo,
     pub files: IndexMap<String, String>,
+    pub omitted: IndexMap<String, f64>,
+    pub source: ArtifactContentSource,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ExperimentalArtifactsGetOutput {
     pub location: LocationPublicRef,
     pub data: ArtifactContent,
@@ -11908,6 +11926,8 @@ pub struct ExperimentalMachineAddInput {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct MachineInviteReachItemIroh {
     pub r#type: tag::Iroh,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relays: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -12004,6 +12024,44 @@ pub struct MachineUpdateResult {
 
 /// Output of `Client::experimental_machine_update`.
 pub type ExperimentalMachineUpdateOutput = MachineUpdateResult;
+
+/// Input of `Client::experimental_machine_file_ticket`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ExperimentalMachineFileTicketInput {
+    pub path: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct MachineFileTicket {
+    pub url: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires: Option<i64>,
+}
+
+/// Output of `Client::experimental_machine_file_ticket`.
+pub type ExperimentalMachineFileTicketOutput = MachineFileTicket;
+
+/// Input of `Client::experimental_machine_file_read`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ExperimentalMachineFileReadInput {
+    pub path: String,
+    pub ticket: Option<String>,
+}
+
+/// Input of `Client::experimental_machine_file_list`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ExperimentalMachineFileListInput {
+    pub path: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct MachineFileEntry {
+    pub path: String,
+    pub r#type: FileSystemEntryType,
+}
+
+/// Output of `Client::experimental_machine_file_list`.
+pub type ExperimentalMachineFileListOutput = Vec<MachineFileEntry>;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct PushSettings {
@@ -13020,6 +13078,7 @@ ConfigEntryDocumentInfoPoliciesItemAction {
     ToolUse => "tool.use",
     ExperimentalToolAuto => "experimental.tool.auto",
     ExperimentalPermissionSave => "experimental.permission.save",
+    ExperimentalServerPair => "experimental.server.pair",
     IntegrationConnect => "integration.connect",
     IntegrationUse => "integration.use",
     McpUse => "mcp.use",
@@ -13716,6 +13775,33 @@ impl ConfigEntryDocumentInfoExperimentalVideoGenerate {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(untagged)]
+pub enum ConfigEntryDocumentInfoExperimentalMachineRelays {
+    Array(Vec<String>),
+    Bool(bool),
+    /// A shape this client does not know, kept as it arrived.
+    Unknown(serde_json::Value),
+}
+
+impl<'de> Deserialize<'de> for ConfigEntryDocumentInfoExperimentalMachineRelays {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        crate::de::union(deserializer, Self::from_raw)
+    }
+}
+
+impl ConfigEntryDocumentInfoExperimentalMachineRelays {
+    fn from_raw(raw: &crate::de::Raw) -> Result<Self, serde_json::Error> {
+        if let Ok(member) = raw.decode() {
+            return Ok(Self::Array(member));
+        }
+        if let Ok(member) = raw.decode() {
+            return Ok(Self::Bool(member));
+        }
+        raw.unknown().map(Self::Unknown)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct ConfigEntryDocumentInfoExperimental {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -13733,9 +13819,9 @@ pub struct ConfigEntryDocumentInfoExperimental {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub console_watches: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub model_speeds: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub full_codemode: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub codemode_repl: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub codemode_agents: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -13757,6 +13843,8 @@ pub struct ConfigEntryDocumentInfoExperimental {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub browser_stream_tunnel: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rich_media: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub video_generate: Option<ConfigEntryDocumentInfoExperimentalVideoGenerate>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub part_rows: Option<bool>,
@@ -13766,6 +13854,8 @@ pub struct ConfigEntryDocumentInfoExperimental {
     pub subagent_depth: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub location_idle_timeout: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub machine_relays: Option<ConfigEntryDocumentInfoExperimentalMachineRelays>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub policies: Option<Vec<ConfigEntryDocumentInfoPoliciesItem>>,
 }
@@ -13943,6 +14033,17 @@ pub struct UnauthorizedError {
 
 impl crate::TaggedError for UnauthorizedError {
     const TAG: &'static str = "UnauthorizedError";
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct ForbiddenError {
+    #[serde(rename = "_tag")]
+    pub tag: String,
+    pub message: String,
+}
+
+impl crate::TaggedError for ForbiddenError {
+    const TAG: &'static str = "ForbiddenError";
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -14312,17 +14413,6 @@ pub struct McpServerNotFoundError {
 
 impl crate::TaggedError for McpServerNotFoundError {
     const TAG: &'static str = "McpServerNotFoundError";
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
-pub struct ForbiddenError {
-    #[serde(rename = "_tag")]
-    pub tag: String,
-    pub message: String,
-}
-
-impl crate::TaggedError for ForbiddenError {
-    const TAG: &'static str = "ForbiddenError";
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
