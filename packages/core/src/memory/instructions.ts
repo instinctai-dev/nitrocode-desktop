@@ -250,9 +250,19 @@ const layer = Layer.effect(
           const asked = yield* SessionHistory.firstUserMessage(db, input.sessionID).pipe(
             Effect.orElseSucceed(() => undefined),
           )
-          const query = asked?.text ?? ""
-          if (query.trim().length === 0) return [] as ReadonlyArray<Recall.Type>
-          return selectRelevant(memory.readAll(), query, { limit: RECALL_LIMIT }).map(
+          const pool = memory.readAll()
+          const query = (asked?.text ?? "").trim()
+          // Some trees load memory before the session's first user message is in the database, so there is no
+          // query to match against. Recall nothing only when this project has nothing to offer: carry the newest
+          // records from this project instead, so a session still starts with what earlier ones learned.
+          if (query.length === 0) {
+            const project = path.basename(location.project.directory)
+            return pool
+              .filter((record) => record.id !== input.sessionID && record.project === project)
+              .slice(0, RECALL_LIMIT)
+              .map((record): Recall.Type => record)
+          }
+          return selectRelevant(pool, query, { limit: RECALL_LIMIT }).map(
             (entry): Recall.Type => entry.record,
           )
         // catchAllCause, not orElseSucceed: a missing database is a defect, not a typed failure, and
