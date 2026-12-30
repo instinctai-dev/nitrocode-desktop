@@ -516,6 +516,78 @@ describe("ShellTool scanner permissions", () => {
       }),
     ))
 
+  // A harness names its scripts by full path (`Bash(python3 scripts/android/screen.py:*)` resolved against the
+  // repository), while an agent writes them relative to its working directory. Both name the same file, so a rule
+  // for the full path has to cover the relative spelling too, and nothing else.
+  test("a rule naming a script by its full path also allows the relative way an agent writes it", () =>
+    withScanner((registry, fixture) =>
+      Effect.gen(function* () {
+        const script = path.join(fixture.active, "scripts", "android", "screen.py")
+        yield* Effect.promise(() => fs.mkdir(path.dirname(script), { recursive: true }))
+        yield* Effect.promise(() => fs.writeFile(script, "print('shot')\n"))
+        const agents = yield* Agent.Service
+        yield* agents.transform((editor) =>
+          editor.update(toolIdentity.agent, (agent) => {
+            agent.permissions = [
+              { action: "*", resource: "*", effect: "deny" },
+              { action: "shell", resource: `python3 ${script} *`, effect: "allow" },
+            ]
+          }),
+        )
+        const marker = path.join(fixture.active, "marker")
+        const allowed = yield* runPermissionCommand(
+          registry,
+          "python3 scripts/android/screen.py results/anna 01",
+          marker,
+          [],
+        )
+        expect(allowed.requests).toEqual([])
+        expect(allowed.exit).toMatchObject({ _tag: "Success", value: { status: "completed" } })
+
+        for (const command of [
+          // another script of the same repository
+          "python3 results/anna/screen.py results/anna 01",
+          // the granted script's name, but outside it
+          "python3 scripts/../../outside/screen.py results/anna 01",
+        ]) {
+          const denied = yield* runPermissionCommand(registry, command, marker, [])
+          expect(denied.exit).toMatchObject({
+            _tag: "Success",
+            value: { status: "error", error: { message: expect.stringContaining("Permission denied: shell") } },
+          })
+        }
+      }),
+    ))
+
+  test("a deny rule on the relative spelling still wins over the full path's allow", () =>
+    withScanner((registry, fixture) =>
+      Effect.gen(function* () {
+        const script = path.join(fixture.active, "scripts", "android", "screen.py")
+        yield* Effect.promise(() => fs.mkdir(path.dirname(script), { recursive: true }))
+        yield* Effect.promise(() => fs.writeFile(script, "print('shot')\n"))
+        const agents = yield* Agent.Service
+        yield* agents.transform((editor) =>
+          editor.update(toolIdentity.agent, (agent) => {
+            agent.permissions = [
+              { action: "*", resource: "*", effect: "deny" },
+              { action: "shell", resource: `python3 ${script} *`, effect: "allow" },
+              { action: "shell", resource: "python3 scripts/android/screen.py *", effect: "deny" },
+            ]
+          }),
+        )
+        const denied = yield* runPermissionCommand(
+          registry,
+          "python3 scripts/android/screen.py results/anna 01",
+          path.join(fixture.active, "marker"),
+          [],
+        )
+        expect(denied.exit).toMatchObject({
+          _tag: "Success",
+          value: { status: "error", error: { message: expect.stringContaining("Permission denied: shell") } },
+        })
+      }),
+    ))
+
   test("unanalyzable commands run under allow-all rules", () =>
     withScanner((registry, fixture) =>
       Effect.gen(function* () {
