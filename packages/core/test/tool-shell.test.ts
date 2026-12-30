@@ -516,6 +516,96 @@ describe("ShellTool scanner permissions", () => {
       }),
     ))
 
+  // The rules scripts/opencode_agent.py builds for the mobile-agent-testers harness, verbatim: it resolves
+  // Bash(python3 scripts/android/screen.py:*) against the repository, so a rule names the script by full path while
+  // an agent writes it relative to its working directory. Both name the same file, so the rule has to cover both.
+  const harnessRules = (root: string): Permission.Ruleset => [
+    { action: "*", resource: "*", effect: "deny" },
+    { action: "shell", resource: "adb shell *", effect: "allow" },
+    { action: "shell", resource: "adb exec-out *", effect: "allow" },
+    { action: "shell", resource: "adb logcat *", effect: "allow" },
+    { action: "shell", resource: "adb devices *", effect: "allow" },
+    { action: "shell", resource: `python3 ${root}/scripts/android/screen.py *`, effect: "allow" },
+    { action: "shell", resource: `python3 ${root}/scripts/android/type.py *`, effect: "allow" },
+    { action: "shell", resource: "sleep *", effect: "allow" },
+    { action: "shell", resource: "*>*", effect: "deny" },
+    { action: "shell", resource: "*<*", effect: "deny" },
+    { action: "shell", resource: "*$*", effect: "deny" },
+    { action: "shell", resource: "*`*", effect: "deny" },
+  ]
+
+  test("a harness rule naming a script by its full path also allows the relative way an agent writes it", () =>
+    withScanner((registry, fixture) =>
+      Effect.gen(function* () {
+        const script = path.join(fixture.active, "scripts", "android", "screen.py")
+        yield* Effect.promise(() => fs.mkdir(path.dirname(script), { recursive: true }))
+        yield* Effect.promise(() => fs.writeFile(script, "print('shot')\n"))
+        const agents = yield* Agent.Service
+        yield* agents.transform((editor) =>
+          editor.update(toolIdentity.agent, (agent) => {
+            agent.permissions = [...harnessRules(fixture.active)]
+          }),
+        )
+        const marker = path.join(fixture.active, "marker")
+        const allowed = yield* runPermissionCommand(
+          registry,
+          "python3 scripts/android/screen.py results/anna 01",
+          marker,
+          [],
+        )
+        expect(allowed.requests).toEqual([])
+        expect(allowed.exit).toMatchObject({ _tag: "Success", value: { status: "completed" } })
+
+        // The rest of the harness's rules keep meaning what they meant: adb sub-commands that act on the phone run,
+        // and everything it left out of its grants - adb pull, another script, a path that climbs out of the repo -
+        // is still denied.
+        const adb = yield* runPermissionCommand(registry, "adb shell input tap 540 1200", marker, [])
+        expect(adb.exit).toMatchObject({ _tag: "Success", value: { status: "completed" } })
+
+        for (const command of [
+          "adb pull /sdcard/window_dump.xml results/anna/screen_01.xml",
+          "python3 results/anna/screen.py results/anna 01",
+          "python3 scripts/../../outside/screen.py results/anna 01",
+          "python3 scripts/android/screen.py results/anna 01 > shot.log",
+        ]) {
+          const denied = yield* runPermissionCommand(registry, command, marker, [])
+          expect(denied.exit).toMatchObject({
+            _tag: "Success",
+            value: { status: "error", error: { message: expect.stringContaining("Permission denied: shell") } },
+          })
+        }
+      }),
+    ))
+
+  test("a deny rule on the relative spelling still wins over the full path's allow", () =>
+    withScanner((registry, fixture) =>
+      Effect.gen(function* () {
+        const script = path.join(fixture.active, "scripts", "android", "screen.py")
+        yield* Effect.promise(() => fs.mkdir(path.dirname(script), { recursive: true }))
+        yield* Effect.promise(() => fs.writeFile(script, "print('shot')\n"))
+        const agents = yield* Agent.Service
+        yield* agents.transform((editor) =>
+          editor.update(toolIdentity.agent, (agent) => {
+            agent.permissions = [
+              { action: "*", resource: "*", effect: "deny" },
+              { action: "shell", resource: `python3 ${script} *`, effect: "allow" },
+              { action: "shell", resource: "python3 scripts/android/screen.py *", effect: "deny" },
+            ]
+          }),
+        )
+        const denied = yield* runPermissionCommand(
+          registry,
+          "python3 scripts/android/screen.py results/anna 01",
+          path.join(fixture.active, "marker"),
+          [],
+        )
+        expect(denied.exit).toMatchObject({
+          _tag: "Success",
+          value: { status: "error", error: { message: expect.stringContaining("Permission denied: shell") } },
+        })
+      }),
+    ))
+
   test("unanalyzable commands run under allow-all rules", () =>
     withScanner((registry, fixture) =>
       Effect.gen(function* () {

@@ -383,7 +383,13 @@ export const Plugin = {
       })
       yield* Effect.forEach(
         requests,
-        (request) => permission.assert({ ...request, ...Permission.invocation(context) }),
+        (request) => {
+          const { aliases, ...input } = request
+          return permission.assert(
+            { ...input, ...Permission.invocation(context) },
+            aliases ? { aliases } : undefined,
+          )
+        },
         { discard: true },
       )
       // Approval can outlive the directory, so validate immediately before spawning.

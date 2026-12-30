@@ -15,8 +15,24 @@ const POWERSHELL_LITERAL_FLAG_RE =
 const POWERSHELL_STACK_FLAG_RE = /^-(?:stack(?:name|nam|na|n)?|st):?$/i
 
 export type Result = {
-  commands: Array<{ resource: string; save: string }>
+  commands: Array<{ resource: string; save: string; alias?: string }>
   directories: string[]
+}
+
+/**
+ * The same command with its plain relative paths made absolute against the shell's working directory, so a rule that
+ * names the script by its full path also covers the relative way an agent usually writes it. Left undefined when the
+ * command has no such path, and skipped for anything a rule cannot name literally: quotes, globs, variables, flags.
+ */
+function alias(rawWords: readonly string[], cwd: string, rules: path.PlatformPath) {
+  let changed = false
+  const words = rawWords.map((word) => {
+    if (!word.includes("/") || word.startsWith("/") || word.startsWith("-") || word.startsWith("~")) return word
+    if (/["'`$*?{}\[\]\\]/.test(word)) return word
+    changed = true
+    return rules.resolve(cwd, word)
+  })
+  return changed ? words.join(" ") : undefined
 }
 
 export class OpaqueError extends Schema.TaggedError<OpaqueError>()("ShellParse.OpaqueError", {
@@ -169,7 +185,7 @@ export function scan(
         const head = item.resource.slice(0, item.redirectPrefixEnd)
         const next = item.resource[item.redirectPrefixEnd]
         const separator = next === "\t" || next === "\n" ? next : " "
-        output.commands.push({ resource: item.resource, save: `${head}${separator}*` })
+        output.commands.push({ resource: item.resource, save: `${head}${separator}*`, alias: alias(item.rawWords, cwd, rules) })
         continue
       }
       const words =
@@ -235,6 +251,7 @@ export function scan(
       output.commands.push({
         resource: item.resource,
         save,
+        alias: alias(item.rawWords, cwd, rules),
       })
     }
     return output
