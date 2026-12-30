@@ -14,6 +14,16 @@ export interface EvaluateOptions {
   readonly caseInsensitive?: boolean
   /** Whether file paths on a paired machine ignore case by default, when known from its worker's hello. */
   readonly machineCaseInsensitive?: (machine: string) => boolean | undefined
+  /** Additional forms of a resource matched alongside it, such as an absolute path for a relative one. */
+  readonly aliases?: (resource: string) => readonly string[]
+}
+
+/** A resource and any configured aliases, each paired with its own case-sensitivity setting. */
+export function candidates(action: string, resource: string, options?: EvaluateOptions) {
+  return [resource, ...(options?.aliases?.(resource) ?? [])].map((value) => ({
+    value,
+    ignoreCase: ignoresCase(action, value, options),
+  }))
 }
 
 /** macOS and Windows volumes ignore case by default, so `.OPENCODE/x` opens `.opencode/x`; rules for file paths must match it too. */
@@ -96,9 +106,11 @@ function matchLast(
   resource: string,
   options?: EvaluateOptions,
 ): Permission.Rule | undefined {
-  const ignoreCase = ignoresCase(action, resource, options)
+  const values = candidates(action, resource, options)
   return rules.findLast(
-    (rule) => Wildcard.match(action, rule.action) && Wildcard.match(resource, rule.resource, ignoreCase),
+    (rule) =>
+      Wildcard.match(action, rule.action) &&
+      values.some((candidate) => Wildcard.match(candidate.value, rule.resource, candidate.ignoreCase)),
   )
 }
 

@@ -14,6 +14,15 @@ export class UnverifiableError extends Schema.TaggedError<UnverifiableError>()("
   }
 }
 
+/** One request for a command: its resource, what "always" saves, and any other spelling of the same command. */
+export type Request = {
+  action: string
+  resources: Array<string>
+  save?: Array<string>
+  metadata?: Record<string, unknown>
+  aliases?: PermissionPolicy.EvaluateOptions["aliases"]
+}
+
 export const requests = Effect.fnUntraced(function* <E>(
   access: FileAccess.Interface,
   input: {
@@ -49,15 +58,19 @@ export const requests = Effect.fnUntraced(function* <E>(
     access.resolve({ path: directory, base: input.target, kind: "directory" }),
   )
   const external = FileAccess.externalDirectoryRequest([input.target, ...directories])
-  const command =
+  const command: Request | undefined =
     parsed.commands.length > 0 || input.once
       ? {
           action: "shell",
           resources: parsed.commands.length > 0 ? parsed.commands.map((command) => command.resource) : [input.command],
           save: parsed.commands.map((command) => command.save),
+          aliases: (resource: string) =>
+            parsed.commands.flatMap((command) =>
+              command.resource === resource && command.alias ? [command.alias] : [],
+            ),
         }
       : undefined
-  return [external, command].flatMap((request) =>
+  return [external, command].flatMap((request): Request[] =>
     request ? [{ ...request, save: input.once ? undefined : request.save }] : [],
   )
 })
