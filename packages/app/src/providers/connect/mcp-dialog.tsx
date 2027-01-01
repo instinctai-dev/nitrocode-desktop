@@ -14,6 +14,7 @@ import { useLanguage } from "@/runtime/i18n/language"
 import { type McpController, useMcpController } from "@/providers/connect/mcp"
 import { mcpDetailAttempt, mcpDetailView, mcpRowView } from "@/providers/connect/mcp-machine"
 import { usePlatform } from "@/runtime/platform/platform"
+import { Connectors } from "@/providers/connect/connectors"
 import { showToast } from "@/shell/notifications/toast"
 import "@/shell/commands/dialog.css"
 import "@/shell/search-list.css"
@@ -228,6 +229,7 @@ export function McpDialog(props: {
       </Show>
       <div class="contents" ref={listRef} style={{ display: detail() ? "none" : undefined }}>
         <DialogBody class="command-palette-body">
+          <Connectors />
           <SearchList
             query={query()}
             onQuery={setQuery}
