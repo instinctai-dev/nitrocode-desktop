@@ -16,7 +16,7 @@ const { FileMatcher } = createRequire(import.meta.resolve("electron-builder"))("
 const channels = [
   { channel: "dev", appId: "ai.opencode.desktop.dev", feed: "dev" },
   { channel: "beta", appId: "ai.opencode.desktop.beta", feed: "beta" },
-  { channel: "prod", appId: "ai.opencode.desktop", feed: "latest" },
+  { channel: "prod", appId: "dev.nitro.code", feed: "latest" },
 ] as const
 
 function load(channel: string, target?: string): Configuration {
@@ -51,13 +51,17 @@ function trimFilter(dir: string, config: Configuration) {
 test.each(channels)("channel identity for $channel", ({ channel, appId, feed }) => {
   const config = load(channel)
   expect(config.appId).toBe(appId)
-  // Every published channel updates from its own feed on the update service, one byte range per request.
-  expect(config.publish).toEqual({
-    provider: "generic",
-    url: `https://opencode.ai/update/api/${feed}/desktop/opencode/`,
-    channel: "latest",
-    useMultipleRangeRequest: false,
-  })
+  // Dev and beta still follow upstream's feed. Prod is Nitro Code: it updates from this repo's GitHub Releases.
+  expect(config.publish).toEqual(
+    channel === "prod"
+      ? { provider: "github", owner: "instinctai-dev", repo: "nitrocode-desktop", releaseType: "release" }
+      : {
+          provider: "generic",
+          url: `https://opencode.ai/update/api/${feed}/desktop/opencode/`,
+          channel: "latest",
+          useMultipleRangeRequest: false,
+        },
+  )
   expect(config.extraMetadata?.desktopName).toBe(`${appId}.desktop`)
   // The executable must never end in `.desktop`: libappimage resolves the
   // AppImage's desktop entry by globbing `*.desktop`, and an ELF matching

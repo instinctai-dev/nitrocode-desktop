@@ -48,6 +48,9 @@ export const make = Effect.fn("Updater.platform")(function* (
     debug: (...args) => runFork(Effect.logDebug(...args)),
   }
   updateClient.channel = "latest"
+  // Nitro Code versions carry a `-nitro.N` suffix, which semver reads as a prerelease. Without this every
+  // release would look older than the installed build and no update would ever be offered.
+  updateClient.allowPrerelease = true
   updateClient.requestHeaders = { "User-Agent": userAgent }
   updateClient.allowPrerelease = false
   updateClient.allowDowngrade = true
