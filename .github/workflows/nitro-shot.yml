@@ -128,6 +128,15 @@ jobs:
               await page.waitForTimeout(3500)
               await snap("5-after-add"); await dump("after-add")
             })
+            await step("c-session", async () => {
+              await page.getByText(/New session/i).first().click({ timeout: 4000 }).catch(() => {})
+              await page.waitForTimeout(2500)
+              console.log(name, "url", page.url())
+              await snap("6-session"); await dump("session")
+              await page.locator("[contenteditable=true], textarea").first().click({ timeout: 4000 })
+              await page.keyboard.type("Build me a small landing page for a bakery")
+              await snap("7-session-typed")
+            })
             // The connector catalog lives in the MCP dialog, which opens from the command palette.
             await step("e-connectors", async () => {
               await page.keyboard.press(process.platform === "darwin" ? "Meta+k" : "Control+k")
@@ -141,15 +150,6 @@ jobs:
               await dump("connectors")
               await page.keyboard.press("Escape")
               await page.waitForTimeout(500)
-            })
-            await step("c-session", async () => {
-              await page.getByText(/New session/i).first().click({ timeout: 4000 }).catch(() => {})
-              await page.waitForTimeout(2500)
-              console.log(name, "url", page.url())
-              await snap("6-session"); await dump("session")
-              await page.locator("[contenteditable=true], textarea").first().click({ timeout: 4000 })
-              await page.keyboard.type("Build me a small landing page for a bakery")
-              await snap("7-session-typed")
             })
             await step("e-drop", async () => {
               // simulate dropping two files on an empty corner of the window (not on the composer)
