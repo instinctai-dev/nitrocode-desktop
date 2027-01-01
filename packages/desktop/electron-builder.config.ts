@@ -301,11 +301,13 @@ export function getConfig() {
         mac: { ...base.mac, icon: "resources/icons/icon.icon" },
         // The DMG volume icon would otherwise use the same actool-generated ICNS.
         dmg: { icon: "resources/icons/icon.icns" },
-        // Nitro Code does not self-update from opencode.ai (that would replace it with stock OpenCode).
+        // Nitro Code updates from its own GitHub Releases, never from opencode.ai (that would replace it with stock
+        // OpenCode). electron-updater reads the release feed and the latest*.yml asset the release step uploads.
         publish: {
-          provider: "generic",
-          url: "https://updates.nitro-code.invalid/latest/",
-          channel: "latest",
+          provider: "github",
+          owner: "instinctai-dev",
+          repo: "nitrocode-desktop",
+          releaseType: "release",
         },
         deb: { fpm: [nitroCommandFpm, metainfoFpm(appId), legacyDesktopEntryFpm] },
         rpm: {

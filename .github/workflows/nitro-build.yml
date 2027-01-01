@@ -86,3 +86,16 @@ jobs:
           name: nitro-code-windows-x64
           path: dist/desktop/*.exe
           if-no-files-found: error
+      - name: Publish the update feed to GitHub Releases
+        # Only a tag build is a release; the updater in the app reads these assets from it.
+        if: startsWith(github.ref, 'refs/tags/nitro-v')
+        working-directory: packages/desktop
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create "$tag" -R "$GITHUB_REPOSITORY" --title "Nitro Code $OPENCODE_VERSION" --notes "Nitro Code $OPENCODE_VERSION"
+          gh release upload "$tag" -R "$GITHUB_REPOSITORY" --clobber \
+            dist/desktop/*.exe dist/desktop/*.blockmap dist/desktop/latest.yml
+          gh release view "$tag" -R "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name] | join(", ")'
