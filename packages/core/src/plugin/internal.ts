@@ -20,6 +20,7 @@ import { aiClient } from "../effect/app-node-platform.js"
 import { ConfigAgentPlugin } from "../config/plugin/agent.js"
 import { ConfigCommandPlugin } from "../config/plugin/command.js"
 import { ConfigFormatterPlugin } from "../config/plugin/formatter.js"
+import { ConfigHooksPlugin } from "../config/plugin/hooks.js"
 import { ConfigIdentityPlugin } from "../config/plugin/identity.js"
 import { ConfigInstructionPlugin } from "../config/plugin/instruction.js"
 import { ConfigMcpPlugin } from "../config/plugin/mcp.js"
@@ -273,6 +274,7 @@ const post = [
   ConfigCommandPlugin.Plugin,
   ConfigObservers.compaction,
   ConfigFormatterPlugin.Plugin,
+  ConfigHooksPlugin.Plugin,
   ConfigObservers.image,
   ConfigObservers.locationWatcher,
   ConfigObservers.shell,
