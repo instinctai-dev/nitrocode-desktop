@@ -10,11 +10,12 @@ import { AbsolutePath } from "@opencode/core/schema"
 import { Workspace } from "@opencode/core/workspace"
 import { Event } from "@opencode/schema/event"
 import { LayerNode } from "@opencode/util/effect/layer-node"
+import { Global } from "@opencode/util/global"
 import { Integration } from "@opencode/core/integration"
 import { location } from "./fixture/location"
 import { testEffect } from "./lib/effect"
 
-const it = testEffect(LayerNode.compile(LayerNode.group([Credential.node, Bus.node, Database.node])))
+const it = testEffect(LayerNode.compile(LayerNode.group([Credential.node, Bus.node, Database.node, Global.node])))
 
 describe("Credential", () => {
   it.effect("stores, updates, lists, and removes credentials", () =>
@@ -45,6 +46,30 @@ describe("Credential", () => {
       expect(yield* credentials.list(integrationID)).toEqual([
         expect.objectContaining({ id: created.id, label: "Personal" }),
       ])
+    }),
+  )
+
+  it.effect("seals a credential at rest and still reads it back", () =>
+    Effect.gen(function* () {
+      const credentials = yield* Credential.Service
+      const db = (yield* Database.Service).db
+      const integrationID = Integration.ID.make("openrouter")
+      const created = yield* credentials.create({
+        integrationID,
+        label: "Sealed",
+        value: Credential.Key.make({ type: "key", key: "sk-or-v1-not-a-real-key" }),
+      })
+      const row = yield* db
+        .select({ value: CredentialTable.value })
+        .from(CredentialTable)
+        .where(eq(CredentialTable.id, created.id))
+        .get()
+
+      // The stored column holds ciphertext, not the key the user typed.
+      expect(typeof row?.value).toBe("string")
+      expect(String(row?.value).startsWith("v1:")).toBe(true)
+      expect(String(row?.value)).not.toContain("sk-or-v1-not-a-real-key")
+      expect((yield* credentials.get(created.id))?.value).toEqual(created.value)
     }),
   )
 
