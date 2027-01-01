@@ -34,6 +34,9 @@ const noProxy = [
 process.env.NO_PROXY = noProxy
 process.env.no_proxy = noProxy
 
+// The pane's OSC 7577 program resume token must not reach any child: the service, shells or session environments.
+delete process.env.OSC7577_TOKEN
+
 ensurePluginRuntime()
 
 // Nitro Code: a CLI-only install has no desktop app to seed skills and memory, so seed them here.
