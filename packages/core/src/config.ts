@@ -613,7 +613,7 @@ export function configured(options?: Options) {
 
 export const node = configured()
 
-function applyPatch(text: string, patch: Patch) {
+export function applyPatch(text: string, patch: Patch) {
   const withShell = patch.shell !== undefined ? editConfigJson(text, ["shell"], patch.shell ?? undefined) : text
   const withAgents = patch.agents
     ? Object.entries(patch.agents).reduce(
@@ -626,8 +626,15 @@ function applyPatch(text: string, patch: Patch) {
     patch.experimental?.mcp_apps === undefined
       ? withAgents
       : editConfigJson(withAgents, ["experimental", "mcp_apps"], patch.experimental.mcp_apps ?? undefined)
-  if (patch.experimental?.env_secrets === undefined) return withMcpApps
-  return editConfigJson(withMcpApps, ["experimental", "env_secrets"], patch.experimental.env_secrets ?? undefined)
+  const withServers =
+    patch.mcp_servers === undefined
+      ? withMcpApps
+      : Object.entries(patch.mcp_servers).reduce(
+          (text, [name, server]) => editConfigJson(text, ["mcp", "servers", name], server),
+          withMcpApps,
+        )
+  if (patch.experimental?.env_secrets === undefined) return withServers
+  return editConfigJson(withServers, ["experimental", "env_secrets"], patch.experimental.env_secrets ?? undefined)
 }
 
 function applyAgentModelPatch(text: string, id: string, model: string | null) {

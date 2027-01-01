@@ -131,6 +131,7 @@ const AgentPatch = Schema.Struct({
 
 export const Patch = Schema.Struct({
   shell: Schema.NullOr(Schema.String).pipe(optional),
+  mcp_servers: Schema.Record(Schema.NonEmptyString, ConfigMCP.Server).pipe(optional),
   agents: Schema.Record(Schema.NonEmptyString, AgentPatch).pipe(optional),
   experimental: Schema.Struct({
     mcp_apps: Schema.NullOr(Schema.Boolean).pipe(optional),
