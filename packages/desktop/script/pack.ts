@@ -37,6 +37,13 @@ if (app) {
   await $`bun ./script/copy-icons.ts ${resolveChannel()}`
   await $`bunx electron-builder ${flags} --prepackaged ${app}`
   await cp(`dist/nitro-code-win-${cli.cpu}.exe`, path.join(out, `nitro-code-win-${cli.cpu}.exe`))
+  // The updater reads latest.yml and the block map from beside the installer, so they have to travel with it: the
+  // release step uploads whatever pack puts in dist/desktop, and an installer without its metadata is a feed the app
+  // cannot update from.
+  const metadata = (await readdir("dist")).filter((file) => /\.(blockmap|yml)$/.test(file))
+  await Promise.all(metadata.map((file) => cp(path.join("dist", file), path.join(out, file))))
+  if (!metadata.includes("latest.yml"))
+    throw new Error(`electron-builder wrote no latest.yml beside the installer, found: ${metadata.join(", ") || "nothing"}`)
 }
 
 if (!app && os === "linux") {
