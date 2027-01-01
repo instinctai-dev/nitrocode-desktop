@@ -10,6 +10,7 @@ import { Shutdown } from "../lifecycle/shutdown"
 import { getRendererWindows } from "../windows"
 import { BackgroundServiceMachine } from "./background-service-machine"
 import { cleanStages } from "./cli-stages"
+import { credentialKey } from "./credential-key"
 import { keptStages, serviceVersion, shouldRetryEnsure } from "./cli-version"
 import { DesktopCli } from "./desktop-cli"
 import { getKeepServiceRunning } from "./keep-running"
@@ -77,10 +78,13 @@ const ensure = Effect.fn("BackgroundService.ensure")(function* (mode: Background
   const runFork = Effect.runForkWith(yield* Effect.context<FileSystem.FileSystem | Path.Path>())
   const setup = yield* prepare(mode)
 
+  // The OS keychain key seals stored provider keys; a machine without one leaves the server on its own key file.
+  const credential = credentialKey()
   const run = (version = setup.version) =>
     setup.client.Service.ensure({
       file: setup.file,
       version,
+      env: credential === undefined ? undefined : { NITRO_CREDENTIAL_KEY: credential },
       // A fixed port makes a second contender fail to bind and back off; port 0 never collides, so two
       // services could boot against the same database.
       command: [

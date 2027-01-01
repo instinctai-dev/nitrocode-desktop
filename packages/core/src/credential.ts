@@ -8,7 +8,9 @@ import { Integration } from "@opencode/schema/integration"
 import { Database } from "./database/database.js"
 import { Bus } from "./bus.js"
 import { makeGlobalNode } from "@opencode/util/effect/app-node"
+import { Global } from "@opencode/util/global"
 import { EffectFlock } from "@opencode/util/effect-flock"
+import { CredentialSealed } from "./credential/sealed.js"
 import { CredentialTable } from "./credential/sql.js"
 import { ErrorSummary } from "./util/error-summary.js"
 
@@ -87,6 +89,9 @@ const layer = Layer.effect(
   Effect.gen(function* () {
     const db = (yield* Database.Service).db
     const bus = yield* Bus.Service
+    const global = yield* Global.Service
+    // Sealed at rest: the key comes from the desktop app or a private key file, never from the database.
+    const sealKey = CredentialSealed.key(global.data)
     const flock = yield* EffectFlock.Service
     const scope = yield* Effect.scope
     const pending = new Map<ID, Fiber.Fiber<OAuth | undefined, unknown>>()
@@ -98,7 +103,8 @@ const layer = Layer.effect(
         id: row.id,
         integrationID: row.integration_id,
         label: row.label,
-        value: decode(row.value),
+        // Rows written before credentials were sealed carry the plain object; both shapes decode the same way.
+        value: decode(CredentialSealed.isSealed(row.value) ? CredentialSealed.open(sealKey, row.value) : row.value),
       })
     }
     const storedRows = (rows: ReadonlyArray<typeof CredentialTable.$inferSelect>) =>
@@ -210,7 +216,7 @@ const layer = Layer.effect(
                   id: credential.id,
                   integration_id: credential.integrationID,
                   label: credential.label,
-                  value: credential.value,
+                  value: CredentialSealed.seal(sealKey, credential.value),
                   active: activate,
                 })
                 .run()
@@ -275,7 +281,10 @@ const layer = Layer.effect(
         if (updates.label === credential.label && updates.value === undefined) return
         const updated = yield* db
           .update(CredentialTable)
-          .set({ label: updates.label, value: updates.value })
+          .set({
+            label: updates.label,
+            value: updates.value === undefined ? undefined : CredentialSealed.seal(sealKey, updates.value),
+          })
           .where(eq(CredentialTable.id, id))
           .returning({ id: CredentialTable.id })
           .get()
@@ -347,4 +356,8 @@ const layer = Layer.effect(
   }),
 )
 
-export const node = makeGlobalNode({ service: Service, layer, deps: [Database.node, Bus.node, EffectFlock.node] })
+export const node = makeGlobalNode({
+  service: Service,
+  layer,
+  deps: [Database.node, Bus.node, EffectFlock.node, Global.node],
+})
