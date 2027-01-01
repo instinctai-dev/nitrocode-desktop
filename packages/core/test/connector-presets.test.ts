@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { applyPatch } from "@opencode/core/config"
-import { ConnectorPresets } from "@opencode/core/connector/presets"
+import { ConnectorPresets } from "@opencode/schema/connector"
 
 describe("connector presets", () => {
   test("GitHub sends a pasted token as a bearer header", () => {

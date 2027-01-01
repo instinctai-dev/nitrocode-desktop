@@ -128,6 +128,20 @@ jobs:
               await page.waitForTimeout(3500)
               await snap("5-after-add"); await dump("after-add")
             })
+            // The connector catalog lives in the MCP dialog, which opens from the command palette.
+            await step("e-connectors", async () => {
+              await page.keyboard.press(process.platform === "darwin" ? "Meta+k" : "Control+k")
+              await page.waitForTimeout(900)
+              await page.keyboard.type("mcp")
+              await page.waitForTimeout(700)
+              await snap("15-command-palette")
+              await page.keyboard.press("Enter")
+              await page.waitForTimeout(1800)
+              await snap("16-connectors")
+              await dump("connectors")
+              await page.keyboard.press("Escape")
+              await page.waitForTimeout(500)
+            })
             await step("c-session", async () => {
               await page.getByText(/New session/i).first().click({ timeout: 4000 }).catch(() => {})
               await page.waitForTimeout(2500)
