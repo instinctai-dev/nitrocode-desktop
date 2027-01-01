@@ -27,6 +27,21 @@ describe("connector presets", () => {
     expect(JSON.stringify(preset?.server({}))).not.toContain("oauth")
   })
 
+  test("Google Drive carries the OAuth client the person creates", () => {
+    const server = ConnectorPresets.find("google-drive")?.server({ clientID: "id.apps.googleusercontent.com", clientSecret: "secret" })
+    expect(server).toEqual({
+      type: "remote",
+      url: "https://drivemcp.googleapis.com/mcp/v1self",
+      oauth: { client_id: "id.apps.googleusercontent.com", client_secret: "secret" },
+    })
+    expect(ConnectorPresets.find("google-drive")?.auth).toBe("oauth-client")
+    // Without a client it still describes the server, so the UI can explain what is missing instead of failing.
+    expect(ConnectorPresets.find("google-drive")?.server({})).toEqual({
+      type: "remote",
+      url: "https://drivemcp.googleapis.com/mcp/v1self",
+    })
+  })
+
   test("every preset has an id, a name and a description", () => {
     for (const preset of ConnectorPresets.all) {
       expect(preset.id.length).toBeGreaterThan(0)
