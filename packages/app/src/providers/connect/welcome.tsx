@@ -3,7 +3,6 @@ import { useDialog } from "@opencode/ui/context/dialog"
 import { Dialog, DialogTitle } from "@opencode/ui/dialog"
 import { Schema } from "effect"
 import { createMemo, createSignal, Show, type Accessor } from "solid-js"
-import { useModels } from "@/providers/models/models"
 import { useProviders } from "@/providers/catalog/providers"
 import { useLanguage } from "@/runtime/i18n/language"
 import { Persistence } from "@/runtime/persistence/schema"
@@ -31,11 +30,16 @@ export function DialogWelcome(props: {
 }) {
   const dialog = useDialog()
   const language = useLanguage()
-  const models = useModels()
+  const providers = useProviders(() => undefined)
   const [step, setStep] = createSignal<"free" | "key">("free")
 
-  // The first model the app offers is the free default, so it is the one a new user starts on.
-  const free = () => models.listed()[0]?.model?.name
+  // The first model the app offers is the free default, so it is the one a new user starts on. Home sits outside the
+  // models context, so it comes from the provider catalog the same way the tip reads it.
+  const free = () => {
+    const opencode = providers.connected().find((item) => item.id === "opencode")
+    const first = opencode ? Object.values(opencode.models)[0] : undefined
+    return first?.name ?? first?.id
+  }
 
   const done = () => {
     props.welcome.seen()
