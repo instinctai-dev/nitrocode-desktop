@@ -14,10 +14,6 @@ permissions:
 
 env:
   OPENCODE_CHANNEL: latest
-  # One version for every Nitro Code build: the CLI binary reports it and electron-builder stamps the
-  # packaged app with it, so it is the app version too. Bump it here, in the other nitro-* workflows
-  # and in packages/desktop/package.json together, or the app and the CLI drift apart again.
-  OPENCODE_VERSION: 2.4.8
 
 jobs:
   cli:
@@ -35,6 +31,9 @@ jobs:
       - name: Free disk space
         run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/local/share/boost && df -h /
       - uses: actions/checkout@v4
+      - name: Read the Nitro Code version
+        # One source of truth: the version in package.json, so the CLI and the app never drift apart.
+        run: echo "OPENCODE_VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
       - name: Set up Bun
         uses: ./.github/actions/setup-bun
         with:

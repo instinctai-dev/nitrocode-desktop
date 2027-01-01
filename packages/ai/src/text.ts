@@ -14,6 +14,7 @@ import {
 import {
   InvalidProviderOutputError,
   InvalidRequestError,
+  AnswerCutOffError,
   mergeGeneration,
   AIError,
   StreamEvent,
@@ -31,7 +32,7 @@ import {
   type Finish,
   ToolChoice,
   Usage,
-  type LanguageModelProviderOptions,
+  type LanguageModelNativeOptions,
   type GenerationOptionsFields,
   type LLMRequest,
   type ToolEntryInput,
@@ -87,7 +88,7 @@ interface TextRequestFields<
   Model extends LanguageModel,
   Tools extends RequestTools = RequestTools,
   Choice extends ToolChoice.Input = ToolChoice.Input,
-> extends BaseRequest<Model, NoInfer<LanguageModelProviderOptions<Model>>>,
+> extends BaseRequest<Model, NoInfer<LanguageModelNativeOptions<Model>>>,
     GenerationOptionsFields {
   readonly system?: string | SystemPart | ReadonlyArray<SystemPart>
   /**
@@ -162,7 +163,10 @@ export function generate(input: Input, options?: StreamOptions) {
   )
 }
 
-/** Run one model call and return the text of its answer. */
+/**
+ * Run one model call and return the text of its answer. An answer cut off by the output limit or a content filter
+ * fails with an `AIError` whose `details.partial` holds the text that arrived.
+ */
 export const text = <
   const Model extends LanguageModel,
   Tools extends RequestTools = RequestTools,
@@ -170,7 +174,27 @@ export const text = <
 >(
   input: LLMRequestInput<Model, Tools, Choice>,
   options?: StreamOptions,
-) => generate(input, options).pipe(Effect.map((response) => Message.text(response.message)))
+) =>
+  generate(input, options).pipe(
+    Effect.flatMap((response) => {
+      const answer = Message.text(response.message)
+      const finish = response.finish
+      if (finish.reason !== "length" && finish.reason !== "content-filter") return Effect.succeed(answer)
+      const limit = input.maxTokens === undefined ? "" : ` (maxTokens ${input.maxTokens})`
+      const reason = new AnswerCutOffError({
+        message:
+          finish.reason === "length"
+            ? `The model stopped at its output limit before finishing${limit}`
+            : `A content filter stopped the model before it finished${finish.detail ? `: ${finish.detail}` : ""}`,
+        stop: finish.reason === "length" ? "output-limit" : "content-filter",
+        partial: answer,
+        raw: finish.raw,
+        detail: finish.detail,
+        maxTokens: finish.reason === "length" ? input.maxTokens : undefined,
+      })
+      return Effect.fail(new AIError({ reason, partial: response }))
+    }),
+  )
 
 /** Run one model call that must answer with `schema`, and return the decoded value. */
 export const object = <
@@ -243,7 +267,16 @@ export function loop<
   Tools extends LoopTools = LoopTools,
   const Choice extends ToolChoice.Input = ToolChoice.Input,
 >(
-  input: LLMLoopInput<Model, Tools, Choice> & { readonly schema: S },
+  input: LLMLoopInput<Model, Tools, Choice> & { readonly schema: S; readonly until?: undefined },
+  options?: StreamOptions,
+): Stream.Stream<ObjectEvent<OutputType<S>>, AIError, AI.Service>
+export function loop<
+  const Model extends LanguageModel,
+  S extends OutputSchema,
+  Tools extends LoopTools = LoopTools,
+  const Choice extends ToolChoice.Input = ToolChoice.Input,
+>(
+  input: LLMLoopInput<Model, Tools, Choice> & { readonly schema: S; readonly until?: LLMLoopInput["until"] },
   options?: StreamOptions,
 ): Stream.Stream<LoopObjectEvent<OutputType<S>>, AIError, AI.Service>
 export function loop<
@@ -330,7 +363,7 @@ const stepStream = (
             ...ResponseFold.finish(finish),
             index,
             usage: finish.usage,
-            providerMetadata: finish.providerMetadata,
+            native: finish.native,
           })
           return Stream.concat(
             Stream.fromIterable(started ? [stepFinish] : [StreamEvent.stepStart({ index }), stepFinish]),
@@ -481,8 +514,9 @@ export const request = <
     tools: input.tools?.map(toEntry) ?? [],
     toolChoice: input.toolChoice === undefined ? undefined : toolChoice(input.toolChoice),
     ...mergeGeneration(input),
-    providerOptions: input.providerOptions,
+    native: input.native,
     http: input.http,
+    apiKey: input.apiKey,
     cache: input.cache,
     affinity: input.affinity,
     includeRaw: input.includeRaw,
