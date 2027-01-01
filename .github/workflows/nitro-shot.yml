@@ -79,7 +79,17 @@ jobs:
             const page = await ctx.newPage()
             const snap = async (tag) => { await page.waitForTimeout(1200); await page.screenshot({ path: `${name}-${tag}.png` }) }
             const dump = async (tag) => console.log(name, tag, (await page.evaluate(() => (document.querySelector("[role=dialog]") || document.body).innerText)).slice(0, 900).replace(/\n/g, " / "))
-            await page.goto("http://127.0.0.1:4096/", { waitUntil: "networkidle" }).catch(() => {})
+            // Pair instead of filling the localized connect form: the code is single-use, so each context asks for its own.
+            const pair = await fetch("http://127.0.0.1:4096/api/pair", {
+              method: "POST",
+              headers: { "content-type": "application/json", authorization: auth },
+              body: "{}",
+            })
+              .then((r) => r.json())
+              .catch(() => undefined)
+            console.log(name, "pair", pair && pair.code ? "code ok" : "failed")
+            const start = pair && pair.code ? `http://127.0.0.1:4096/auth/connect/${pair.code}` : "http://127.0.0.1:4096/"
+            await page.goto(start, { waitUntil: "networkidle" }).catch(() => {})
             await page.waitForTimeout(3500)
             try { await page.getByText(/password/i).first().click({ timeout: 3000 }) } catch {}
             await page.waitForTimeout(600)
