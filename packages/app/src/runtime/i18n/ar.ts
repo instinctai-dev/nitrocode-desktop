@@ -2,6 +2,16 @@ export const dict = {
   "pwa.install": "تثبيت التطبيق",
   "pwa.offline.hint":
     "سيرفر Nitro مش شغال. شغّله على جهازك أو تليفونك (nitro serve) وبعدها اضغط «حاول مرة أخرى». التطبيق يفضل مثبّت ويفتح حتى من غير اتصال.",
+  "welcome.title": "أهلاً بيك في Nitro Code",
+  "welcome.free.body": "إنت شغال على {{model}}، موديل مجاني. مش محتاج مفتاح ولا تسجيل عشان تبدأ.",
+  "welcome.free.bodyGeneric": "إنت شغال على موديل مجاني. مش محتاج مفتاح ولا تسجيل عشان تبدأ.",
+  "welcome.free.continue": "ابدأ الشغل",
+  "welcome.free.addKey": "عايز تضيف مفتاحك؟",
+  "welcome.key.title": "ضيف مفتاحك الخاص",
+  "welcome.key.body":
+    "مفتاحك بيفتح باقي المزوّدين (٧٥+) والموديلات الأكبر. تقدر تضيفه في أي وقت من الإعدادات ← المزوّدين.",
+  "welcome.key.add": "أضف مفتاح",
+  "welcome.key.later": "بعدين",
   "editor.back": "العودة للمحادثة",
   "editor.open": "فتح المحرر",
   "editor.files": "الملفات",

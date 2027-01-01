@@ -5,6 +5,16 @@ export const dict = {
   "pwa.offline.hint":
     "Your Nitro server isn't running. Start it on your computer or phone (nitro serve), then press retry. The app stays installed and still opens without a connection.",
   "editor.back": "Back to chat",
+  "welcome.title": "Welcome to Nitro Code",
+  "welcome.free.body": "You're on {{model}}, a free model. No key and no signup needed to start.",
+  "welcome.free.bodyGeneric": "You're on a free model. No key and no signup needed to start.",
+  "welcome.free.continue": "Start working",
+  "welcome.free.addKey": "Use my own key",
+  "welcome.key.title": "Add your own key",
+  "welcome.key.body":
+    "Your own key unlocks the other 75+ providers and the larger models. You can add one any time in Settings → Providers.",
+  "welcome.key.add": "Add a key",
+  "welcome.key.later": "Later",
   "editor.open": "Open editor",
   "editor.files": "Files",
   "editor.refresh": "Refresh files",

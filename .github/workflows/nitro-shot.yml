@@ -7,6 +7,9 @@ on:
       lang:
         description: UI language (en or ar)
         default: en
+      seed:
+        description: Seed a demo provider key (false shows the first-run state)
+        default: "true"
 
 permissions:
   contents: read
@@ -52,6 +55,7 @@ jobs:
       - name: Screenshots
         env:
           SHOT_LANG: ${{ inputs.lang }}
+          SHOT_SEED: ${{ inputs.seed }}
         run: |
           mkdir -p shots && cd shots
           npm init -y >/dev/null && npm i playwright >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
@@ -62,6 +66,7 @@ jobs:
           const auth = "Basic " + Buffer.from("opencode:" + pw).toString("base64")
           const LANG = process.env.SHOT_LANG || "en"
           // fake demo key so a provider shows as connected (ephemeral CI server only)
+          if (process.env.SHOT_SEED !== "false")
           for (const u of ["/auth/openrouter"]) {
             const r = await fetch("http://127.0.0.1:4096" + u, { method: "PUT", headers: { "content-type": "application/json", authorization: auth }, body: JSON.stringify({ type: "api", key: "sk-or-v1-demo-not-real" }) }).catch((e) => ({ status: String(e) }))
             console.log("seed key", u, r.status)
