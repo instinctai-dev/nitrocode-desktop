@@ -1,11 +1,13 @@
+import { useDialog } from "@opencode/ui/context/dialog"
 import { ScrollView } from "@opencode/ui/scroll-view"
 import { createMediaQuery } from "@solid-primitives/media"
 import { useNavigate } from "@solidjs/router"
-import { createMemo, onMount, Show } from "solid-js"
+import { createEffect, createMemo, onMount, Show } from "solid-js"
 import { useLayout } from "@/shell/state/layout"
 import { useSettings } from "@/settings/model"
 import { useProjectNavigation } from "@/shell/project-navigation"
 import { createProviderTip, ProviderTip } from "@/providers/connect/tip"
+import { createWelcome, DialogWelcome } from "@/providers/connect/welcome"
 import { ServerProvider } from "@/runtime/server/current"
 import { useServers } from "@/runtime/server/registry"
 import { ProjectLanding } from "./projects/landing"
@@ -170,6 +172,25 @@ function HomeProviderTip() {
 
 function HomeProviderTipContent() {
   const tip = createProviderTip(() => undefined)
+  const welcome = createWelcome(() => undefined)
+  const dialog = useDialog()
+  // The first-run welcome opens once: a fresh install has nothing connected, so the free model is what it starts on.
+  let opened = false
+
+  createEffect(() => {
+    if (opened || !welcome.visible()) return
+    opened = true
+    void dialog.show(() => (
+      <DialogWelcome
+        welcome={welcome}
+        onAddKey={() => {
+          void import("@/providers/connect/dialog").then(({ DialogConnectProvider }) => {
+            void dialog.show(() => <DialogConnectProvider directory={undefined} defaultLocation={true} />)
+          })
+        }}
+      />
+    ))
+  })
 
   return (
     <>
