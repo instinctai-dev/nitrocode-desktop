@@ -331,7 +331,7 @@ function ProviderPicker(props: { directory?: string; onSelect: (provider: string
 
   const popular = createMemo(() =>
     unconnected()
-      .filter((row) => popularProviders.includes(row.id))
+      .filter((row) => popularProviders.includes(row.id) && !freeProviders.includes(row.id))
       .toSorted((a, b) => popularProviders.indexOf(a.id) - popularProviders.indexOf(b.id)),
   )
 
