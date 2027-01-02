@@ -102,6 +102,13 @@ jobs:
             await snap("1-home")
             await dump("home")
             const step = async (tag, fn) => { try { await fn(); } catch (e) { console.log(name, tag, "FAILED", String(e).slice(0, 160)); await snap(tag + "-fail") } }
+            // The first-run welcome is a modal over Home: it holds focus, so every later click and shortcut would land
+            // on it instead of the screen underneath.
+            await step("welcome", async () => {
+              await page.getByRole("button", { name: /Start working/i }).first().click({ timeout: 4000 })
+              await page.waitForTimeout(1500)
+              await snap("1b-welcome-dismissed"); await dump("welcome-dismissed")
+            })
             // connect provider with a fake demo key (ephemeral CI server)
             await step("a-connect", async () => {
               await page.getByText(/75\+ providers/).first().click({ timeout: 5000 })
