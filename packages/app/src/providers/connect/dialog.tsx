@@ -16,7 +16,7 @@ import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
 import { useServerSDK } from "@/runtime/server/client"
 import { useIntegrations } from "@/providers/catalog/integrations"
-import { popularProviders } from "@/providers/catalog/order"
+import { freeProviders, popularProviders } from "@/providers/catalog/order"
 import { ProviderModelIcon } from "@/providers/models/provider-group"
 import type { ModelSelection } from "@/providers/models/selection"
 import { decode64 } from "@/runtime/persistence/base64"
@@ -280,8 +280,19 @@ const METHOD_ICON = {
   external: "server",
 } as const satisfies Record<ProviderConnectMethod["type"], string>
 
+// Where each free provider's key comes from, shown beside the provider so the step is not a guess.
+const freeProviderNotes = {
+  openrouter: "dialog.provider.free.openrouter",
+  google: "dialog.provider.free.google",
+  groq: "dialog.provider.free.groq",
+  cerebras: "dialog.provider.free.cerebras",
+  nvidia: "dialog.provider.free.nvidia",
+  kilo: "dialog.provider.free.kilo",
+} as const
+
 const providerNote = (id: string) => {
   if (id === "opencode-go") return "dialog.provider.opencodeGo.tagline" as const
+  if (id in freeProviderNotes) return freeProviderNotes[id as keyof typeof freeProviderNotes]
 }
 
 const rank = (id: string) => (popularProviders.includes(id) ? popularProviders.indexOf(id) : popularProviders.length)
@@ -324,14 +335,22 @@ function ProviderPicker(props: { directory?: string; onSelect: (provider: string
       .toSorted((a, b) => popularProviders.indexOf(a.id) - popularProviders.indexOf(b.id)),
   )
 
+  // Free first: a person who has not connected anything can start on one of these without a card.
+  const free = createMemo(() =>
+    unconnected()
+      .filter((row) => freeProviders.includes(row.id))
+      .toSorted((a, b) => freeProviders.indexOf(a.id) - freeProviders.indexOf(b.id)),
+  )
+
   const services = createMemo(() =>
     unconnected()
-      .filter((row) => !popularProviders.includes(row.id))
+      .filter((row) => !popularProviders.includes(row.id) && !freeProviders.includes(row.id))
       .toSorted((a, b) => a.name.localeCompare(b.name)),
   )
 
   const groups = () => [
     { title: language.t("dialog.provider.connected"), items: connected },
+    { title: language.t("dialog.provider.group.free"), items: free },
     { title: language.t("dialog.provider.group.popular"), items: popular },
     { title: language.t("dialog.provider.group.services"), items: services },
   ]
@@ -339,7 +358,7 @@ function ProviderPicker(props: { directory?: string; onSelect: (provider: string
   // An integration that only reads environment variables has nothing to connect from here.
   const disabled = (row: IntegrationInfo) => connectMethods(row).length === 0 && providerAccounts(row).length === 0
 
-  const rows = createMemo(() => [...connected(), ...popular(), ...services()].filter((row) => !disabled(row)))
+  const rows = createMemo(() => [...connected(), ...free(), ...popular(), ...services()].filter((row) => !disabled(row)))
 
   let picker: HTMLDivElement | undefined
   let search: HTMLInputElement | undefined

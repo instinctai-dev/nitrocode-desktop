@@ -12,3 +12,7 @@ export const popularProviders = [
   "openrouter",
   "vercel",
 ]
+
+// Providers a person can run without paying: each serves a model on a free tier, so a session that runs out of one
+// can continue on the next. Ordered by how much free capacity the provider gives, widest first.
+export const freeProviders = ["openrouter", "google", "groq", "cerebras", "nvidia", "kilo"]
