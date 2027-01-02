@@ -9,6 +9,7 @@ import { ConfigMedia } from "./config/media.js"
 import { ConfigCompaction } from "./config/compaction.js"
 import { ConfigCommand } from "./config/command.js"
 import { ConfigExperimental } from "./config/experimental.js"
+import { ConfigFallback } from "./config/fallback.js"
 import { ConfigFormatter } from "./config/formatter.js"
 import { ConfigIdentity } from "./config/identity.js"
 import { ConfigLSP } from "./config/lsp.js"
@@ -36,6 +37,10 @@ export class Info extends Schema.Class<Info>("Config.Info")({
   }),
   default_agent: Schema.String.pipe(optional).annotate({
     description: "Default primary agent to use when no session agent is selected",
+  }),
+  fallback: ConfigFallback.Info.pipe(optional).annotate({
+    description:
+      "Continue a step on the next free model when the current one is rate limited or out of quota, instead of stopping the session",
   }),
   update: Schema.Literals(["disable", "notify", "auto"]).pipe(optional).annotate({
     description: "Disable updates, notify when one is available, or install updates automatically",

@@ -1,8 +1,11 @@
 export * as SessionContext from "./context.js"
 
+import { FreeModel } from "@opencode/schema/free-model"
+import type { Entry } from "@opencode/schema/config"
+import { Config } from "../config.js"
 import { Model } from "../model.js"
 import { Permission } from "../permission.js"
-import { Context, Effect, Layer } from "effect"
+import { Context, Effect, Layer, Option } from "effect"
 import { Agent } from "../agent.js"
 import type { SessionRequestKind } from "@opencode/plugin/effect/session"
 import { CodeModeAgents } from "../codemode/agents.js"
@@ -78,10 +81,13 @@ export interface Interface {
     request: { readonly kind: SessionRequestKind; readonly agent: Agent.ID },
   ) => Effect.Effect<SessionRunnerModel.Resolved, SessionRunnerModel.Error>
   /**
-   * Another enabled model that costs nothing, to finish a request whose model is rate limited or out of quota.
-   * Free is read from the catalog price, so a fallback can never spend the person's money.
+   * The next model to finish a request whose own model is rate limited, out of quota or no longer answering: the
+   * person's configured chain when they set one, otherwise the free chain. Nothing that costs money is offered
+   * unless the person allowed paid models, so a fallback can never spend what they did not approve.
    */
   readonly fallbackModel: (failed: Model.Ref, exclude: ReadonlySet<string>) => Effect.Effect<Model.Ref | undefined>
+  /** Whether a session may continue on this model without spending the person's money. */
+  readonly isFreeModel: (ref: Model.Ref) => Effect.Effect<boolean>
   /** Selects auxiliary title capabilities without instruction or tool preflight. */
   readonly selectTitle: (session: SessionSchema.Info) => Effect.Effect<
     | {
@@ -133,19 +139,45 @@ const layer = Layer.effect(
       request: { readonly kind: SessionRequestKind; readonly agent: Agent.ID },
     ) => models.resolve(session, model.available, request).pipe(Effect.map(signatures.apply))
 
+    const key = (model: { readonly providerID: string; readonly id: string }) => `${model.providerID}/${model.id}`
+
+    /** The person's fallback settings, folded over every config document so the closest one wins. */
+    const fallbackSettings = Effect.fn("SessionContext.fallbackSettings")(function* () {
+      const settings = {
+        enabled: true,
+        models: undefined as ReadonlyArray<{ readonly providerID: string; readonly model: string }> | undefined,
+        allowPaid: false,
+      }
+      const config = Option.getOrUndefined(yield* Effect.serviceOption(Config.Service))
+      if (config === undefined) return settings
+      for (const entry of (yield* config.entries()) as readonly Entry[]) {
+        if (entry.type !== "document" || entry.info.fallback === undefined) continue
+        const fallback = entry.info.fallback
+        if (fallback.enabled !== undefined) settings.enabled = fallback.enabled
+        if (fallback.models !== undefined) settings.models = fallback.models
+        if (fallback.allowPaid !== undefined) settings.allowPaid = fallback.allowPaid
+      }
+      return settings
+    })
+
+    const isFreeModel = Effect.fn("SessionContext.isFreeModel")(function* (ref: Model.Ref) {
+      const info = (yield* model.available()).find((item) => key(item) === key(ref))
+      return info !== undefined && FreeModel.isFree(info)
+    })
+
     const fallbackModel = Effect.fn("SessionContext.fallbackModel")(function* (
       failed: Model.Ref,
       exclude: ReadonlySet<string>,
     ) {
-      const key = (model: { readonly providerID: string; readonly id: string }) => `${model.providerID}/${model.id}`
-      const available = yield* model.available()
-      const choice = available.find(
-        (info) =>
-          !info.cost.some((cost) => cost.input > 0 || cost.output > 0) &&
-          Model.supportsText(info) &&
-          key(info) !== key(failed) &&
-          !exclude.has(key(info)),
-      )
+      const settings = yield* fallbackSettings()
+      if (!settings.enabled) return undefined
+      const choice = FreeModel.choose({
+        available: (yield* model.available()).filter((info) => Model.supportsText(info)),
+        failed,
+        exclude,
+        models: settings.models,
+        allowPaid: settings.allowPaid,
+      })
       if (choice === undefined) return undefined
       return Model.Ref.make({ providerID: choice.providerID, id: choice.id })
     })
@@ -297,7 +329,7 @@ const layer = Layer.effect(
       }
     })
 
-    return Service.of({ select, load, resolveModel, fallbackModel, selectTitle, request })
+    return Service.of({ select, load, resolveModel, fallbackModel, isFreeModel, selectTitle, request })
   }),
 )
 
