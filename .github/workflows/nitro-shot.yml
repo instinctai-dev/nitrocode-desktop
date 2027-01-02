@@ -147,10 +147,10 @@ jobs:
             // The connector catalog lives in the MCP dialog, which only a session opens: the command palette is
             // registered by the session composer, so this goes straight to the draft-session route first.
             await step("e-connectors", async () => {
-              await page.goto("http://127.0.0.1:4096/new-session", { waitUntil: "networkidle" }).catch(() => {})
-              await page.waitForTimeout(3500)
-              await snap("15-new-session"); await dump("new-session")
-              await page.locator("[contenteditable=true], textarea").first().click({ timeout: 4000 })
+              // A session is open from the step before, and the palette belongs to its composer: opening the dialog
+              // needs that composer focused, not a fresh route.
+              await page.locator("[contenteditable=true], textarea").first().click({ timeout: 6000 })
+              await page.waitForTimeout(600)
               await page.keyboard.press("Control+k")
               await page.waitForTimeout(1200)
               await snap("15b-palette"); await dump("palette")
