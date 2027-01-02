@@ -137,19 +137,22 @@ jobs:
               await page.keyboard.type("Build me a small landing page for a bakery")
               await snap("7-session-typed")
             })
-            // The connector catalog lives in the MCP dialog, which opens from the command palette.
+            // The connector catalog lives in the MCP dialog, which only a session opens: the command palette is
+            // registered by the session composer, so this goes straight to the draft-session route first.
             await step("e-connectors", async () => {
-              await page.keyboard.press(process.platform === "darwin" ? "Meta+k" : "Control+k")
-              await page.waitForTimeout(900)
+              await page.goto("http://127.0.0.1:4096/new-session", { waitUntil: "networkidle" }).catch(() => {})
+              await page.waitForTimeout(3500)
+              await snap("15-new-session"); await dump("new-session")
+              await page.locator("[contenteditable=true], textarea").first().click({ timeout: 4000 })
+              await page.keyboard.press("Control+k")
+              await page.waitForTimeout(1200)
+              await snap("15b-palette"); await dump("palette")
               await page.keyboard.type("mcp")
-              await page.waitForTimeout(700)
-              await snap("15-command-palette")
+              await page.waitForTimeout(800)
+              await snap("15c-palette-mcp")
               await page.keyboard.press("Enter")
-              await page.waitForTimeout(1800)
-              await snap("16-connectors")
-              await dump("connectors")
-              await page.keyboard.press("Escape")
-              await page.waitForTimeout(500)
+              await page.waitForTimeout(2000)
+              await snap("16-connectors"); await dump("connectors")
             })
             await step("e-drop", async () => {
               // simulate dropping two files on an empty corner of the window (not on the composer)
