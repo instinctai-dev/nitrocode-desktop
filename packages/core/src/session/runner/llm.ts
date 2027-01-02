@@ -283,10 +283,14 @@ const layer = Layer.effect(
       let assistantMessageID = SessionMessage.ID.create()
       // One step remembers the models it already left, so a fallback never bounces between the same two.
       const triedModels = new Set<string>()
-      const retry = yield* SessionRunnerRetry.make(bus, sessionID, (failed) =>
-        Effect.sync(() => triedModels.add(`${failed.providerID}/${failed.id}`)).pipe(
-          Effect.andThen(context.fallbackModel(failed, triedModels)),
-        ),
+      const retry = yield* SessionRunnerRetry.make(
+        bus,
+        sessionID,
+        (failed) =>
+          Effect.sync(() => triedModels.add(`${failed.providerID}/${failed.id}`)).pipe(
+            Effect.andThen(context.fallbackModel(failed, triedModels)),
+          ),
+        (failed) => context.isFreeModel(failed),
       )
       let initial: SessionContext.Loaded | undefined = first
       let recoverOverflow = true
@@ -434,10 +438,16 @@ const layer = Layer.effect(
               fallback = outcome.decision.model
               // Said at the moment it happens, so the switch is visible in the session rather than discovered later,
               // and in the words that match what actually happened.
-              const why = outcome.decision.cause === "quota" ? "Out of quota on" : "Rate limited on"
+              const why = {
+                "rate-limit": "Rate limited on",
+                quota: "Out of quota on",
+                "free-limit": "Free allowance used up on",
+                "provider-error": "Stopped answering on",
+              }[outcome.decision.cause ?? "rate-limit"]
+              const target = yield* context.isFreeModel(outcome.decision.model)
               yield* bus.publish(SessionEvent.Synthetic, {
                 sessionID,
-                text: `${why} ${from}. Continuing on ${to}, which is free.`,
+                text: `${why} ${from}. Continuing on ${to}${target ? ", which is free" : ""}.`,
               })
             }
             yield* retry

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test"
 import {
   AIError,
   HttpContext,
+  InvalidRequestError,
   ProviderInternalError,
   QuotaExceededError,
   RateLimitError,
@@ -32,6 +33,13 @@ const dnsFailure = new AIError({
     url: "https://opencode.ai/zen/v1/responses",
   }),
 })
+const freeLimit = new AIError({
+  reason: new QuotaExceededError({
+    message: "Free usage limit reached.",
+    body: JSON.stringify({ error: { type: "FreeUsageLimitError" } }),
+  }),
+})
+const rejected = new AIError({ reason: new InvalidRequestError({ message: "unknown tool" }) })
 const refused = new AIError({
   reason: new TransportError({
     message: "Unable to connect",
@@ -163,6 +171,74 @@ describe("SessionRunnerRetry.policy", () => {
     Effect.gen(function* () {
       expect(ModelRetry.isUnreachable(refused)).toBe(false)
       expect(yield* decisions(refused, 11)).toEqual([...Array(10).fill(true), false])
+    }),
+  )
+
+  it.effect("moves off a free model the moment its free allowance is used up", () =>
+    Effect.gen(function* () {
+      const next = Model.Ref.make({ id: Model.ID.make("gemini-2.5-flash"), providerID: Provider.ID.make("google") })
+      const policy = yield* SessionRunnerRetry.policy(
+        SessionSchema.ID.make("ses_retry"),
+        () => Effect.succeed(next),
+        () => Effect.succeed(true),
+      )
+      // No retries on a model that has nothing left: the next free model answers now.
+      expect(yield* policy(input(freeLimit))).toEqual({
+        retry: true,
+        attempt: 1,
+        delay: 0,
+        model: next,
+        cause: "free-limit",
+      })
+    }),
+  )
+
+  it.effect("keeps the retries for a paid model that is only rate limited", () =>
+    Effect.gen(function* () {
+      const next = Model.Ref.make({ id: Model.ID.make("gemini-2.5-flash"), providerID: Provider.ID.make("google") })
+      const policy = yield* SessionRunnerRetry.policy(
+        SessionSchema.ID.make("ses_retry"),
+        () => Effect.succeed(next),
+        () => Effect.succeed(false),
+      )
+      const first = yield* policy(input(rateLimited))
+      expect(first).toMatchObject({ retry: true, attempt: 2 })
+      const second = yield* policy(input(rateLimited))
+      expect(second).toMatchObject({ retry: true, attempt: 3 })
+      expect(yield* policy(input(rateLimited))).toEqual({
+        retry: true,
+        attempt: 1,
+        delay: 0,
+        model: next,
+        cause: "rate-limit",
+      })
+    }),
+  )
+
+  it.effect("never moves the session for a request the provider rejected", () =>
+    Effect.gen(function* () {
+      const next = Model.Ref.make({ id: Model.ID.make("gemini-2.5-flash"), providerID: Provider.ID.make("google") })
+      const policy = yield* SessionRunnerRetry.policy(
+        SessionSchema.ID.make("ses_retry"),
+        () => Effect.succeed(next),
+        () => Effect.succeed(true),
+      )
+      // A bad tool call is the work's problem, not the model's: the chain would only repeat it elsewhere.
+      expect(yield* policy(input(rejected))).toEqual({ retry: false })
+    }),
+  )
+
+  it.effect("moves to another model after a provider stops answering", () =>
+    Effect.gen(function* () {
+      const next = Model.Ref.make({ id: Model.ID.make("llama-3.3-70b-versatile"), providerID: Provider.ID.make("groq") })
+      const policy = yield* SessionRunnerRetry.policy(SessionSchema.ID.make("ses_retry"), () => Effect.succeed(next))
+      const results: Array<{ retry: boolean; model?: string }> = []
+      for (let i = 0; i < 11; i++) {
+        const decision = yield* policy(input(internal))
+        results.push({ retry: decision.retry, ...(decision.retry && decision.model ? { model: decision.model.id } : {}) })
+      }
+      expect(results.slice(0, 10).every((entry) => entry.retry && entry.model === undefined)).toBe(true)
+      expect(results[10]).toEqual({ retry: true, model: next.id })
     }),
   )
 
