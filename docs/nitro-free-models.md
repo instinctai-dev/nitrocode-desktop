@@ -73,7 +73,7 @@ use one as a provider with a custom base URL. Checked against GitHub on 2 Januar
 
 | Project | Stars | Last push | Licence | Kind |
 | --- | --- | --- | --- | --- |
-| BerriAI/litellm | 66.5k | 2027-01-02 | MIT-ish (NOASSERTION) | self-hosted proxy |
+| BerriAI/litellm | 66.5k | 2027-01-02 | custom (GitHub reports NOASSERTION, so read it) | self-hosted proxy |
 | QuantumNous/new-api | 54.5k | 2027-01-02 | — | self-hosted relay |
 | Kong/kong | 44.6k | 2026-12-25 | Apache-2.0 | gateway with an AI proxy plugin |
 | Portkey-AI/gateway | 13.6k | 2026-11-20 | MIT | self-hosted gateway with guardrails |
